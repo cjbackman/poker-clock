@@ -30,7 +30,7 @@ Before finishing any change, run `npx vitest run && npm run lint && npm run type
 
 - `lib/` never imports from `hooks/` or `components/`. `useTimer` never imports `useTournament`.
 - Tournament state lives only in `TournamentProvider`, and timer state only in `useTimer`. Derived values like `prizePool` are computed, never stored.
-- The timer measures elapsed wall-clock time and never counts interval ticks ([ADR 0003](docs/adr/0003-wall-clock-timer.md)).
+- The timer measures elapsed wall-clock time and never counts interval ticks ([ADR 0007](docs/adr/0007-atomic-timer-commands.md)).
 - Domain rules:
   - Blind levels are sequential by `id`. When a level reaches 0, the next level starts automatically.
   - The current level and the last remaining level can't be removed.
@@ -51,7 +51,7 @@ Before finishing any change, run `npx vitest run && npm run lint && npm run type
 ## Gotchas
 
 - `strictNullChecks` is off, so the compiler won't catch null mistakes ([ADR 0005](docs/adr/0005-relaxed-typescript.md)).
-- `advanceToNextLevel` starts the timer inside `setTimeout(0)` on purpose. Don't make it synchronous ([ADR 0003](docs/adr/0003-wall-clock-timer.md)).
+- `useTimer` commands (`start`, `pause`, `reset`, `restart`, `adjust`) take effect immediately and can be chained. Change the clock through a command, never with a `setTimeout` or an effect that watches level data ([ADR 0007](docs/adr/0007-atomic-timer-commands.md)).
 - Prefix runtime asset paths with `import.meta.env.BASE_URL`; production is served from `/poker-clock/`.
 - The `cqi` font sizes in `Timer.tsx` depend on the inline `containerType: 'inline-size'` style in `Index.tsx`.
 - Mocks of globals that code creates with `new` (like `AudioContext`) need a `function` implementation, not an arrow function ([details](docs/solutions/vitest-constructor-mocks.md)).

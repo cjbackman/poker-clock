@@ -18,6 +18,7 @@ import {
   prizes as prizesOf,
 } from '@/lib/tournament';
 import { useTimer } from './useTimer';
+import { cuesFor } from '@/lib/timerUtils';
 import { playBlindCountdownSound, playBlindRaiseSound } from '@/lib/audio';
 import { useToast } from '@/components/ui/use-toast';
 import {
@@ -103,12 +104,6 @@ export const TournamentProvider = ({ children }: { children: ReactNode }) => {
     return loadTimerRemaining() ?? currentLevel.duration;
   });
 
-  // Track initial mount to skip the duration-reset effect on first render
-  const isInitialMount = useRef(true);
-
-  // Track whether the countdown sound has been played for the current level
-  const countdownPlayed = useRef(false);
-
   // Throttle localStorage timer writes: track the last saved value and the
   // latest pending value so we can flush on page unload.
   const lastSavedRemaining = useRef<number>(0);
@@ -128,7 +123,7 @@ export const TournamentProvider = ({ children }: { children: ReactNode }) => {
   // Timer setup with callbacks
   const timer = useTimer({
     initialTime: initialTimeRemaining,
-    onTick: (remaining) => {
+    onTick: (remaining, previous) => {
       // Write to localStorage at most every 5 seconds to reduce sync I/O.
       // Track by timer-seconds elapsed (1 tick = 1 second in production).
       pendingTimerRemaining.current = remaining;
@@ -138,10 +133,9 @@ export const TournamentProvider = ({ children }: { children: ReactNode }) => {
         pendingTimerRemaining.current = null;
       }
 
-      // Play countdown sound 4 seconds before blind change
-      if (remaining <= 4 && remaining > 0 && !countdownPlayed.current) {
-        playBlindCountdownSound();
-        countdownPlayed.current = true;
+      for (const cue of cuesFor(previous, remaining)) {
+        if (cue === 'countdown') playBlindCountdownSound();
+        if (cue === 'raise') playBlindRaiseSound();
       }
     },
     onTimeChange: (newTime) => {
@@ -151,9 +145,7 @@ export const TournamentProvider = ({ children }: { children: ReactNode }) => {
       pendingTimerRemaining.current = null;
     },
     onComplete: () => {
-      // When the timer completes, show the blind change alert and play a sound
       dispatch({ type: 'levelComplete' });
-      playBlindRaiseSound();
 
       // Show a toast notification
       toast({
@@ -182,8 +174,13 @@ export const TournamentProvider = ({ children }: { children: ReactNode }) => {
     dispatch({ type: 'updatePrizeDistribution', distribution });
   const addBlindLevel = (level: BlindLevel) => dispatch({ type: 'addLevel', level });
   const removeBlindLevel = (levelId: number) => dispatch({ type: 'removeLevel', levelId });
-  const updateBlindLevel = (levelId: number, field: keyof BlindLevel, value: number) =>
+  const updateBlindLevel = (levelId: number, field: keyof BlindLevel, value: number) => {
     dispatch({ type: 'updateLevel', levelId, field, value });
+    // Editing the current level's duration keeps the time already played.
+    if (field === 'duration' && levelId === currentLevel.id) {
+      timer.adjust(value - currentLevel.duration);
+    }
+  };
   const addBuyIn = () => dispatch({ type: 'addBuyIn' });
   const removeBuyIn = () => dispatch({ type: 'removeBuyIn' });
   const addReBuy = () => dispatch({ type: 'addReBuy' });
@@ -199,14 +196,12 @@ export const TournamentProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const resetLevels = () => {
-    countdownPlayed.current = false;
     dispatch({ type: 'resetLevels' });
     timer.reset(tournament.settings.blindStructure.levels[0].duration);
     toast({ title: 'Levels Reset', description: 'Reset to the first level' });
   };
 
   const resetCurrentTimer = () => {
-    countdownPlayed.current = false;
     timer.reset(currentLevel.duration);
     toast({ title: 'Timer Reset', description: 'Timer reset to current level duration' });
   };
@@ -214,13 +209,7 @@ export const TournamentProvider = ({ children }: { children: ReactNode }) => {
   const advanceToNextLevel = () => {
     if (!nextLevel) return;
     dispatch({ type: 'advanceLevel' });
-    countdownPlayed.current = false;
-    timer.reset(nextLevel.duration);
-
-    // Start AFTER the reset is processed (ADR 0003)
-    setTimeout(() => {
-      timer.start();
-    }, 0);
+    timer.restart(nextLevel.duration);
 
     toast({
       title: 'New Blind Level',
@@ -230,7 +219,6 @@ export const TournamentProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const resetTournament = () => {
-    countdownPlayed.current = false;
     clearTournamentState();
     dispatch({ type: 'resetTournament' });
     timer.reset(initialTournamentState().settings.blindStructure.levels[0].duration);
@@ -239,16 +227,6 @@ export const TournamentProvider = ({ children }: { children: ReactNode }) => {
       description: 'All settings restored to defaults',
     });
   };
-
-  // Reset timer when current level changes (skip on initial mount to preserve saved time)
-  const { reset: timerReset } = timer;
-  useEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
-      return;
-    }
-    timerReset(currentLevel.duration);
-  }, [currentLevel.duration, timerReset]);
 
   // Create the context value
   const contextValue: TournamentContextValue = {

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { screen, fireEvent, act } from '@testing-library/react';
 import OrganizerPanel from './OrganizerPanel';
 import Timer from './Timer';
 import { blindStructures } from '@/lib/blindStructures';
@@ -122,6 +122,70 @@ describe('OrganizerPanel duration editing', () => {
     fireEvent.click(screen.getByRole('button', { name: /close/i }));
 
     expect(panelIsOpen()).toBe(false);
+  });
+});
+
+describe('OrganizerPanel duration edits while the clock runs', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const startClock = (seconds: number) => {
+    fireEvent.click(screen.getByRole('button', { name: /play/i }));
+    act(() => {
+      vi.advanceTimersByTime(seconds * 1000);
+    });
+  };
+
+  const renderClockAndPanel = () => {
+    renderWithTournament(
+      <>
+        <Timer />
+        <OrganizerPanel />
+      </>,
+      openPanel,
+    );
+    expandSection('Blind Structure');
+  };
+
+  it('keeps elapsed time when the current level gets longer', () => {
+    renderClockAndPanel();
+    startClock(3);
+
+    typeDuration(1, '20');
+    fireEvent.blur(durationInput(1));
+    expect(screen.getByRole('timer')).toHaveTextContent('19:57');
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.getByRole('timer')).toHaveTextContent('19:56');
+  });
+
+  it('ends the level when the current level is shortened below the elapsed time', () => {
+    renderClockAndPanel();
+    startClock(90);
+
+    typeDuration(1, '1');
+    fireEvent.blur(durationInput(1));
+
+    expect(screen.getByText('Level 2')).toBeInTheDocument();
+    expect(screen.getByRole('timer')).toHaveTextContent('15:00');
+  });
+
+  it('leaves the clock alone when another level changes', () => {
+    renderClockAndPanel();
+    startClock(3);
+
+    typeDuration(2, '20');
+    fireEvent.blur(durationInput(2));
+
+    expect(screen.getByRole('timer')).toHaveTextContent('14:57');
   });
 });
 

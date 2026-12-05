@@ -177,4 +177,105 @@ describe('useTimer', () => {
       expect(result.current.timeRemaining).toBe(600);
     });
   });
+
+  describe('restart', () => {
+    it('sets the time and runs from it', () => {
+      const { result } = renderHook(() => useTimer({ initialTime: 300 }));
+
+      act(() => result.current.restart(60));
+      act(() => vi.advanceTimersByTime(2000));
+
+      expect(result.current.isRunning).toBe(true);
+      expect(result.current.timeRemaining).toBe(58);
+    });
+
+    it('re-anchors when the timer is already running', () => {
+      const { result } = renderHook(() => useTimer({ initialTime: 300 }));
+
+      act(() => result.current.start());
+      act(() => vi.advanceTimersByTime(5000));
+      act(() => result.current.restart(60));
+      act(() => vi.advanceTimersByTime(1000));
+
+      expect(result.current.timeRemaining).toBe(59);
+    });
+
+    it('keeps running when called from onComplete', () => {
+      const restartRef: { current?: (s: number) => void } = {};
+      const { result } = renderHook(() =>
+        useTimer({ initialTime: 2, onComplete: () => restartRef.current?.(10) }),
+      );
+      restartRef.current = result.current.restart;
+
+      act(() => result.current.start());
+      act(() => vi.advanceTimersByTime(2000));
+      act(() => vi.advanceTimersByTime(3000));
+
+      expect(result.current.isRunning).toBe(true);
+      expect(result.current.timeRemaining).toBe(7);
+    });
+
+    it('calls onTimeChange with the new time', () => {
+      const onTimeChange = vi.fn();
+      const { result } = renderHook(() => useTimer({ initialTime: 300, onTimeChange }));
+      onTimeChange.mockClear();
+
+      act(() => result.current.restart(60));
+
+      expect(onTimeChange).toHaveBeenCalledWith(60);
+    });
+  });
+
+  describe('adjust', () => {
+    it('shifts a paused timer', () => {
+      const { result } = renderHook(() => useTimer({ initialTime: 300 }));
+
+      act(() => result.current.adjust(-100));
+
+      expect(result.current.timeRemaining).toBe(200);
+      expect(result.current.isRunning).toBe(false);
+    });
+
+    it('shifts a running timer and keeps counting from the new time', () => {
+      const { result } = renderHook(() => useTimer({ initialTime: 300 }));
+
+      act(() => result.current.start());
+      act(() => vi.advanceTimersByTime(10000));
+      act(() => result.current.adjust(60));
+      act(() => vi.advanceTimersByTime(2000));
+
+      expect(result.current.timeRemaining).toBe(348);
+    });
+
+    it('completes the timer when the shift reaches zero', () => {
+      const onComplete = vi.fn();
+      const { result } = renderHook(() => useTimer({ initialTime: 300, onComplete }));
+
+      act(() => result.current.start());
+      act(() => result.current.adjust(-500));
+
+      expect(result.current.timeRemaining).toBe(0);
+      expect(result.current.isRunning).toBe(false);
+      expect(onComplete).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports the move to onTick with the previous time', () => {
+      const onTick = vi.fn();
+      const { result } = renderHook(() => useTimer({ initialTime: 300, onTick }));
+
+      act(() => result.current.adjust(-290));
+
+      expect(onTick).toHaveBeenCalledWith(10, 300);
+    });
+  });
+
+  it('passes the previous time to onTick on each tick', () => {
+    const onTick = vi.fn();
+    const { result } = renderHook(() => useTimer({ initialTime: 300, onTick }));
+
+    act(() => result.current.start());
+    act(() => vi.advanceTimersByTime(1000));
+
+    expect(onTick).toHaveBeenCalledWith(299, 300);
+  });
 });

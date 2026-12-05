@@ -91,6 +91,20 @@ describe('Timer', () => {
     expect(screen.getByRole('timer')).toHaveClass('text-poker-red');
   });
 
+  it('plays the countdown sound once when 4 seconds remain', () => {
+    renderWithTournament(<Timer />, withLevels(level(1, 10), level(2, 10)));
+
+    fireEvent.click(screen.getByRole('button', { name: /play/i }));
+    advanceSeconds(5);
+    expect(audioModule.playBlindCountdownSound).not.toHaveBeenCalled();
+
+    advanceSeconds(1);
+    expect(audioModule.playBlindCountdownSound).toHaveBeenCalledTimes(1);
+
+    advanceSeconds(2);
+    expect(audioModule.playBlindCountdownSound).toHaveBeenCalledTimes(1);
+  });
+
   it('advances to the next level when the clock hits zero', () => {
     renderWithTournament(<Timer />, withLevels(level(1, 2, 5), level(2, 2, 10)));
 
@@ -103,11 +117,7 @@ describe('Timer', () => {
     expect(audioModule.playBlindRaiseSound).toHaveBeenCalledTimes(1);
   });
 
-  // Known bug: the deferred timer.start() in advanceToNextLevel (ADR 0003)
-  // lands in the same React batch as useTimer's own isRunning=false, so the
-  // interval is never re-created and the clock freezes on the new level.
-  // Fixed by an atomic restart() in useTimer; flip to it() then.
-  it.fails('keeps counting down on the new level after auto-advancing', () => {
+  it('keeps counting down on the new level after auto-advancing', () => {
     renderWithTournament(<Timer />, withLevels(level(1, 2), level(2, 5)));
 
     fireEvent.click(screen.getByRole('button', { name: /play/i }));
