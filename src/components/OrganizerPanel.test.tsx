@@ -75,7 +75,6 @@ const baseMock = () => ({
   toggleSettingsPanel: toggleSettingsPanelMock,
   dismissAlert: vi.fn(),
   updatePrizeDistribution: vi.fn(),
-  updateCustomBlindStructure: vi.fn(),
   addBlindLevel: vi.fn(),
   removeBlindLevel: vi.fn(),
   updateBlindLevel: updateBlindLevelMock,

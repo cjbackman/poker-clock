@@ -17,7 +17,7 @@ Before finishing any change, run `npx vitest run && npm run lint && npm run form
 
 ## Where things live
 
-- `src/lib/`: pure domain logic (`blindStructures.ts`, `timerUtils.ts`, `chips.ts`), the domain types (`types.ts`), and the only IO modules (`storage.ts`, `audio.ts`).
+- `src/lib/`: pure domain logic (`blindStructures.ts`, `timerUtils.ts`, `chips.ts`), the domain types (`types.ts`), and the only IO modules (`storage.ts`, `audio.ts`). ESLint fails on localStorage or audio use anywhere else.
 - `src/hooks/useTournament.tsx`: `TournamentProvider`, the single source of truth for tournament state.
 - `src/hooks/useTimer.tsx`: the timer state.
 - `src/components/ui/`: shadcn/ui primitives only ([ADR 0004](docs/adr/0004-shadcn-ui-copied-components.md)).
@@ -25,7 +25,6 @@ Before finishing any change, run `npx vitest run && npm run lint && npm run form
 
 ## Invariants
 
-- localStorage is accessed only in `lib/storage.ts`, and audio only in `lib/audio.ts`.
 - `lib/` never imports from `hooks/` or `components/`. `useTimer` never imports `useTournament`.
 - Tournament state lives only in `TournamentProvider`, and timer state only in `useTimer`. Derived values like `prizePool` are computed, never stored.
 - The timer measures elapsed wall-clock time and never counts interval ticks ([ADR 0003](docs/adr/0003-wall-clock-timer.md)).
