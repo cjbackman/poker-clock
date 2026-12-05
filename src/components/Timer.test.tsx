@@ -42,6 +42,7 @@ vi.mock('@/hooks/useTournament', () => {
         title: 'Poker Tournament',
         buyInAmount: 20,
         reBuyAmount: 20,
+        rent: 0,
         blindStructure: {
           name: 'Regular',
           levels: [
@@ -207,6 +208,7 @@ describe('Timer', () => {
           title: 'Poker Tournament',
           buyInAmount: 20,
           reBuyAmount: 20,
+          rent: 0,
           blindStructure: {
             name: 'Regular',
             levels: [
@@ -257,6 +259,9 @@ describe('Timer', () => {
       addBlindLevel: vi.fn(),
       removeBlindLevel: vi.fn(),
       updateBlindLevel: vi.fn(),
+      resetCounts: vi.fn(),
+      resetLevels: vi.fn(),
+      resetTimer: vi.fn(),
     }));
 
     render(

@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { TournamentProvider, useTournament } from '@/hooks/useTournament';
+import {
+  TournamentProvider,
+  useTournament,
+  type TournamentContextValue,
+} from '@/hooks/useTournament';
 import OrganizerPanel from './OrganizerPanel';
 
 vi.mock('@/lib/audio', () => ({
@@ -19,7 +23,7 @@ vi.mock('@/components/ui/use-toast', () => ({
 const toggleSettingsPanelMock = vi.fn();
 const updateBlindLevelMock = vi.fn();
 
-const baseMock = () => ({
+const baseMock = (): TournamentContextValue => ({
   timer: {
     timeRemaining: 900,
     isRunning: false,
@@ -40,6 +44,7 @@ const baseMock = () => ({
       title: 'Poker Tournament',
       buyInAmount: 20,
       reBuyAmount: 20,
+      rent: 0,
       blindStructure: {
         name: 'Regular',
         levels: [
@@ -111,9 +116,7 @@ describe('OrganizerPanel duration editing', () => {
 
     expandStructureSection();
 
-    const durationInput = screen.getById
-      ? screen.getByRole('textbox', { name: /min/i })
-      : (document.getElementById('duration-1') as HTMLInputElement);
+    const durationInput = document.getElementById('duration-1') as HTMLInputElement;
 
     // Initially shows 15 (900s / 60)
     expect(durationInput).toHaveValue('15');
