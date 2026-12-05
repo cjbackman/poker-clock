@@ -14,6 +14,7 @@ const makeTournamentState = (overrides?: Partial<TournamentState>): TournamentSt
     title: 'Test Tournament',
     buyInAmount: 400,
     reBuyAmount: 400,
+    rent: 0,
     blindStructure: {
       name: 'Test',
       levels: [{ id: 1, smallBlind: 10, bigBlind: 20, ante: 0, duration: 1200 }],

@@ -6,14 +6,14 @@ Live at https://cjbackman.github.io/poker-clock/. Every push to `main` deploys a
 
 ## Commands
 
-| Task              | Command                                   |
-| ----------------- | ----------------------------------------- |
-| Dev server        | `npm run dev` (port 8080)                 |
-| Test (single run) | `npx vitest run`                          |
-| Lint / format     | `npm run lint` / `npm run format`         |
-| Build             | `npm run build`                           |
+| Task                  | Command                                                 |
+| --------------------- | ------------------------------------------------------- |
+| Dev server            | `npm run dev` (port 8080)                               |
+| Test (single run)     | `npx vitest run`                                        |
+| Lint / types / format | `npm run lint` / `npm run typecheck` / `npm run format` |
+| Build                 | `npm run build`                                         |
 
-Before finishing any change, run `npx vitest run && npm run lint && npm run format:check`. The pre-commit hook runs the same commands, and CI runs them plus the build.
+Before finishing any change, run `npx vitest run && npm run lint && npm run typecheck && npm run format:check`. The pre-commit hook runs the same commands, and CI runs them plus the build.
 
 ## Where things live
 
