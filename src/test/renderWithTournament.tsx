@@ -25,7 +25,6 @@ export const tournamentState = (overrides: Partial<TournamentState> = {}): Tourn
   buyIns: 0,
   reBuys: 0,
   currentLevelId: 1,
-  isBlindChangeAlert: false,
   isPanelOpen: false,
   ...overrides,
 });

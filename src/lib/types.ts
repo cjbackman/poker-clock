@@ -23,6 +23,5 @@ export interface TournamentState {
   buyIns: number;
   reBuys: number;
   currentLevelId: number;
-  isBlindChangeAlert: boolean;
   isPanelOpen: boolean;
 }

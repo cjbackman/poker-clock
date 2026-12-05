@@ -16,7 +16,6 @@ export type TournamentAction =
   | { type: 'addReBuy' }
   | { type: 'removeReBuy' }
   | { type: 'resetCounts' }
-  | { type: 'levelComplete' }
   | { type: 'advanceLevel' }
   | { type: 'resetLevels' }
   | { type: 'resetTournament' }
@@ -34,7 +33,6 @@ export const initialTournamentState = (): TournamentState => ({
   buyIns: 0,
   reBuys: 0,
   currentLevelId: 1,
-  isBlindChangeAlert: false,
   isPanelOpen: false,
 });
 
@@ -50,6 +48,10 @@ export const currentLevel = (state: TournamentState): BlindLevel =>
 
 export const nextLevel = (state: TournamentState): BlindLevel | null =>
   state.settings.blindStructure.levels[currentIndex(state) + 1] ?? null;
+
+/** The final level has run out: the clock has nothing left to advance to. */
+export const isTournamentOver = (state: TournamentState, timeRemaining: number): boolean =>
+  timeRemaining === 0 && nextLevel(state) === null;
 
 export const prizePool = ({ buyIns, reBuys, settings }: TournamentState): number =>
   Math.max(0, buyIns * settings.buyInAmount + reBuys * settings.reBuyAmount - settings.rent);
@@ -171,17 +173,14 @@ export const reduce = (state: TournamentState, action: TournamentAction): Tourna
     case 'resetCounts':
       return { ...state, buyIns: 0, reBuys: 0 };
 
-    case 'levelComplete':
-      return { ...state, isBlindChangeAlert: true };
-
     case 'advanceLevel': {
       const next = nextLevel(state);
       if (!next) return state;
-      return { ...state, currentLevelId: next.id, isBlindChangeAlert: false };
+      return { ...state, currentLevelId: next.id };
     }
 
     case 'resetLevels':
-      return { ...state, currentLevelId: levels[0].id, isBlindChangeAlert: false };
+      return { ...state, currentLevelId: levels[0].id };
 
     case 'resetTournament':
       return initialTournamentState();

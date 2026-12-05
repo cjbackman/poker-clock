@@ -12,6 +12,7 @@ import {
   nextLevelTemplate,
   parseDuration,
   formatDuration,
+  isTournamentOver,
 } from './tournament';
 import { blindStructures, type BlindLevel } from './blindStructures';
 import type { TournamentState } from './types';
@@ -68,6 +69,20 @@ describe('current and next level', () => {
     const s = state({ currentLevelId: 99 });
     expect(currentLevel(s).id).toBe(1);
     expect(nextLevel(s)?.id).toBe(2);
+  });
+});
+
+describe('isTournamentOver', () => {
+  it('is true when the final level has run out', () => {
+    expect(isTournamentOver(state({ currentLevelId: 3 }), 0)).toBe(true);
+  });
+
+  it('is false while the final level still has time', () => {
+    expect(isTournamentOver(state({ currentLevelId: 3 }), 1)).toBe(false);
+  });
+
+  it('is false when an earlier level runs out', () => {
+    expect(isTournamentOver(state({ currentLevelId: 2 }), 0)).toBe(false);
   });
 });
 
@@ -217,21 +232,14 @@ describe('reduce', () => {
   });
 
   describe('levels', () => {
-    it('advances to the next level and clears the alert', () => {
-      const s = reduce(state({ currentLevelId: 1, isBlindChangeAlert: true }), {
-        type: 'advanceLevel',
-      });
+    it('advances to the next level', () => {
+      const s = reduce(state({ currentLevelId: 1 }), { type: 'advanceLevel' });
       expect(s.currentLevelId).toBe(2);
-      expect(s.isBlindChangeAlert).toBe(false);
     });
 
     it('stays on the last level when advancing past it', () => {
       const s = state({ currentLevelId: 3 });
       expect(reduce(s, { type: 'advanceLevel' })).toBe(s);
-    });
-
-    it('raises the blind change alert when a level completes', () => {
-      expect(reduce(state(), { type: 'levelComplete' }).isBlindChangeAlert).toBe(true);
     });
 
     it('resets to the first level even when level 1 was removed', () => {
