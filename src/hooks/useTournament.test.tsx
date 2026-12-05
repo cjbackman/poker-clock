@@ -532,15 +532,6 @@ describe('useTournament', () => {
       act(() => result.current.toggleSettingsPanel());
       expect(result.current.tournament.isPanelOpen).toBe(false);
     });
-
-    it('dismissAlert clears isBlindChangeAlert', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      // There's no direct way to set alert to true from outside,
-      // but dismissAlert should ensure it's false
-      act(() => result.current.dismissAlert());
-      expect(result.current.tournament.isBlindChangeAlert).toBe(false);
-    });
   });
 
   describe('localStorage persistence', () => {

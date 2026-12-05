@@ -18,11 +18,7 @@ const Timer = () => {
       if (currentLevel.id === 1 && timer.timeRemaining === currentLevel.duration) {
         playTournamentStartSound();
       }
-      if (timer.isPaused) {
-        timer.resume();
-      } else {
-        timer.start();
-      }
+      timer.start();
     }
   }, [timer, currentLevel]);
 

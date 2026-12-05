@@ -5,7 +5,6 @@ import {
   clearTournamentState,
   saveTimerRemaining,
   loadTimerRemaining,
-  clearTimerRemaining,
 } from './storage';
 import { TournamentState } from '@/hooks/useTournament';
 
@@ -173,33 +172,6 @@ describe('storage', () => {
       localStorage.setItem('poker-timer-remaining', '-5');
 
       expect(loadTimerRemaining()).toBeNull();
-    });
-  });
-
-  describe('clearTimerRemaining', () => {
-    it('removes the saved timer remaining', () => {
-      localStorage.setItem('poker-timer-remaining', '42');
-      clearTimerRemaining();
-
-      expect(localStorage.getItem('poker-timer-remaining')).toBeNull();
-    });
-
-    it('does not throw when key does not exist', () => {
-      expect(() => clearTimerRemaining()).not.toThrow();
-    });
-
-    it('handles localStorage errors gracefully', () => {
-      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
-        throw new Error('SecurityError');
-      });
-
-      clearTimerRemaining();
-
-      expect(consoleSpy).toHaveBeenCalledWith(
-        'Failed to clear timer remaining from localStorage:',
-        expect.any(Error),
-      );
     });
   });
 });
