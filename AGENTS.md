@@ -440,3 +440,8 @@ Do not block on clarification unless:
 - It affects public API
 - It affects data correctness
 - It affects security
+
+### 2026-12-05 - Vitest 4+ rejects arrow-function mocks used as constructors
+Root cause: Batch-merging Dependabot PRs upgraded Vitest 3 -> 5. Since Vitest 4, a `vi.fn()` invoked with `new` must have a `function`/`class` implementation; `vi.fn().mockImplementation(() => ({...}))` throws `TypeError: ... is not a constructor`. `src/lib/audio.ts` calls `new AudioContext()`, so all `audio.test.ts` cases failed.
+Fix: Changed the `AudioContext` stubs to `vi.fn().mockImplementation(function () { return {...}; })`.
+Lesson: When mocking a global that code instantiates with `new`, always use a `function` implementation. With no CI, review Dependabot PRs by batching them on one branch, regenerating the lockfile once, and running tests + lint + build before merging — merging them one by one produces lockfile conflicts.
