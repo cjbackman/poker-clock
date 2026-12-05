@@ -33,6 +33,7 @@ Poker Clock is a **poker tournament timer and management application**. It provi
 
 - Hosted on **GitHub Pages**: `https://cjbackman.github.io/poker-clock/`
 - Fully client-side, no backend required
+- Deployed automatically by `.github/workflows/ci.yml` on every push to `main`, after tests, lint, format check and build pass
 - Works offline after initial load
 
 ### Tech stack
@@ -48,7 +49,7 @@ Poker Clock is a **poker tournament timer and management application**. It provi
 | Forms | React Hook Form + Zod |
 | Testing | Vitest 5 + React Testing Library + jsdom |
 | Linting | ESLint 9 + typescript-eslint |
-| Deploy | gh-pages (static to GitHub Pages) |
+| Deploy | GitHub Actions (`actions/deploy-pages`) to GitHub Pages |
 
 ### Non-functional requirements
 
@@ -133,7 +134,7 @@ PrizeDistribution  { type: 'percentage' | 'fixed', first, second, third }
 | Lint | `npm run lint` |
 | Format | `npm run format` (Prettier, write) |
 | Format check | `npm run format:check` (Prettier, verify only) |
-| Deploy | `npm run deploy` (builds then pushes to gh-pages branch) |
+| Deploy | Automatic on push to `main` via `.github/workflows/ci.yml`; manual re-run via Actions → CI → Run workflow |
 
 **After every change, run:**
 
@@ -270,7 +271,7 @@ If prompts grow beyond 30-40 lines:
 #### Tooling
 
 - Pre-commit hook (Husky): tests, lint, format check — runs automatically on `git commit`
-- CI must be green before merging (when CI exists)
+- CI (`.github/workflows/ci.yml`) runs on every PR and must be green before merging
 
 ### 4. Bug fixing protocol
 
@@ -372,7 +373,7 @@ Heuristics:
 - **Audio paths assume base path `/sounds/`** - in production the base path is `/poker-clock/`. Audio files are in `public/sounds/`. If audio breaks, check Vite base path config.
 - **TypeScript is not strict** (`strictNullChecks: false`). Many values can be `null`/`undefined` without compiler warnings. Be defensive when accessing optional data.
 - **`@typescript-eslint/no-unused-vars` is set to `warn`** in ESLint config. Unused variables trigger warnings (prefix with `_` to suppress).
-- **No CI pipeline exists.** Tests and lint must be run locally. Do not assume a safety net.
+- **CI is the deploy gate.** A red CI run on `main` means the change is not live. Pages serves the last green build. Node version is pinned in `.nvmrc` and used by CI.
 
 ## Institutional memory (compounding section)
 
@@ -450,3 +451,8 @@ Lesson: When mocking a global that code instantiates with `new`, always use a `f
 Root cause: Vite 8 warns that `__dirname` in config files is unsupported by the upcoming native config loader, and that `@vitejs/plugin-react-swc` is unnecessary when no SWC plugins are used (Vite 8 transforms with Oxc).
 Fix: Replaced `__dirname` with `import.meta.dirname` in `vite.config.ts` and `vitest.config.ts`; swapped `@vitejs/plugin-react-swc` for `@vitejs/plugin-react`.
 Lesson: After a major build-tool upgrade, read the warnings in test/build output — they flag the next breaking change. Use `import.meta.dirname` (not `__dirname`) in config files.
+
+### 2026-12-05 - Automated deploys via GitHub Actions
+Context: Deploys were manual (`npm run deploy` pushing to the `gh-pages` branch), and there was no CI. Dependabot PRs merged on GitHub skipped the local pre-commit hook entirely.
+Change: Added `.github/workflows/ci.yml`. It runs tests, lint, format check and build on PRs and pushes, and deploys to Pages with `actions/deploy-pages` only from `main` after the checks pass. Switched the repo's Pages source from the `gh-pages` branch to "GitHub Actions". Removed the `gh-pages` package and the `deploy`/`predeploy` scripts so there is one deploy path. Pinned Node in `.nvmrc`.
+Lesson: A pre-commit hook only guards commits made locally. Anything merged through the GitHub UI needs CI to be checked.
