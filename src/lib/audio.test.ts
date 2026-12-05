@@ -23,19 +23,21 @@ describe('audio', () => {
 
     vi.stubGlobal(
       'AudioContext',
-      vi.fn().mockImplementation(() => ({
-        state: 'running',
-        sampleRate: 44100,
-        resume: resumeSpy,
-        decodeAudioData: decodeAudioDataSpy,
-        destination: mockDestination,
-        createBuffer: vi.fn().mockReturnValue({ duration: 0 }),
-        createBufferSource: vi.fn().mockReturnValue({
-          connect: connectSpy,
-          start: startSpy,
-          buffer: null,
-        }),
-      })),
+      vi.fn().mockImplementation(function () {
+        return {
+          state: 'running',
+          sampleRate: 44100,
+          resume: resumeSpy,
+          decodeAudioData: decodeAudioDataSpy,
+          destination: mockDestination,
+          createBuffer: vi.fn().mockReturnValue({ duration: 0 }),
+          createBufferSource: vi.fn().mockReturnValue({
+            connect: connectSpy,
+            start: startSpy,
+            buffer: null,
+          }),
+        };
+      }),
     );
 
     vi.stubGlobal(
@@ -83,19 +85,21 @@ describe('audio', () => {
     const suspendedResume = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal(
       'AudioContext',
-      vi.fn().mockImplementation(() => ({
-        state: 'suspended',
-        sampleRate: 44100,
-        resume: suspendedResume,
-        decodeAudioData: decodeAudioDataSpy,
-        destination: mockDestination,
-        createBuffer: vi.fn().mockReturnValue({ duration: 0 }),
-        createBufferSource: vi.fn().mockReturnValue({
-          connect: connectSpy,
-          start: startSpy,
-          buffer: null,
-        }),
-      })),
+      vi.fn().mockImplementation(function () {
+        return {
+          state: 'suspended',
+          sampleRate: 44100,
+          resume: suspendedResume,
+          decodeAudioData: decodeAudioDataSpy,
+          destination: mockDestination,
+          createBuffer: vi.fn().mockReturnValue({ duration: 0 }),
+          createBufferSource: vi.fn().mockReturnValue({
+            connect: connectSpy,
+            start: startSpy,
+            buffer: null,
+          }),
+        };
+      }),
     );
 
     const audioModule = await import('./audio');
