@@ -106,7 +106,6 @@ describe('useTournament', () => {
 
       // Advance to level 2 first
       act(() => result.current.advanceToNextLevel());
-      act(() => vi.runAllTimers());
 
       // Now switch structure - should reset to level 1
       act(() => result.current.updateBlindStructure('regular'));
@@ -193,7 +192,6 @@ describe('useTournament', () => {
       expect(result.current.tournament.currentLevelId).toBe(1);
 
       act(() => result.current.advanceToNextLevel());
-      act(() => vi.runAllTimers());
 
       expect(result.current.tournament.currentLevelId).toBe(2);
       expect(result.current.tournament.isBlindChangeAlert).toBe(false);
@@ -205,7 +203,6 @@ describe('useTournament', () => {
       const { result } = renderHook(() => useTournament(), { wrapper });
 
       act(() => result.current.advanceToNextLevel());
-      act(() => vi.runAllTimers());
 
       act(() => result.current.resetLevels());
 
@@ -237,7 +234,6 @@ describe('useTournament', () => {
       act(() => result.current.addBuyIn());
       act(() => result.current.addBuyIn());
       act(() => result.current.advanceToNextLevel());
-      act(() => vi.runAllTimers());
 
       const levelBefore = result.current.tournament.currentLevelId;
       const buyInsBefore = result.current.tournament.buyIns;

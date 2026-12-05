@@ -2,136 +2,125 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 
 export interface TimerOptions {
   initialTime: number; // Initial time in seconds
-  onTick?: (timeRemaining: number) => void; // Callback on each tick
-  onComplete?: () => void; // Callback when timer reaches zero
-  onTimeChange?: (newTime: number) => void; // Callback when time is changed
+  onTick?: (timeRemaining: number, previous: number) => void; // The clock moved (tick or adjust)
+  onComplete?: () => void; // The clock reached zero
+  onTimeChange?: (newTime: number) => void; // The time was set (reset, restart, adjust)
 }
 
 const TICK_MS = 1000;
 
+/**
+ * A countdown that measures wall-clock time (ADR 0003). Every command takes
+ * effect immediately, so callers can chain them in one handler, including
+ * restart() from inside onComplete (ADR 0007).
+ */
 export const useTimer = ({ initialTime, onTick, onComplete, onTimeChange }: TimerOptions) => {
   const [timeRemaining, setTimeRemaining] = useState<number>(initialTime);
   const [isRunning, setIsRunning] = useState<boolean>(false);
+  // Bumped on every run so the interval re-anchors even when isRunning does
+  // not change (a restart while running, or a restart batched with a stop).
+  const [run, setRun] = useState(0);
 
-  // Use refs to avoid stale closures in useEffect
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const timeRemainingRef = useRef<number>(initialTime);
   const isRunningRef = useRef<boolean>(false);
+  const runRef = useRef(0);
   const callbackRef = useRef({ onTick, onComplete, onTimeChange });
 
-  // Update callback refs when they change
   useEffect(() => {
     callbackRef.current = { onTick, onComplete, onTimeChange };
   }, [onTick, onComplete, onTimeChange]);
 
-  // Timer setup and cleanup
-  useEffect(() => {
-    // Clear interval on unmount
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-    };
+  const setTime = useCallback((time: number) => {
+    timeRemainingRef.current = time;
+    setTimeRemaining(time);
   }, []);
 
-  // Effect to start/stop timer when isRunning changes
-  useEffect(() => {
-    if (isRunning) {
-      // Clear any existing interval
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-
-      // Anchor: real clock time when this run started, and the value at that moment
-      const anchorTime = Date.now();
-      const anchorValue = timeRemainingRef.current;
-
-      // Create a new interval
-      intervalRef.current = setInterval(() => {
-        const elapsed = Math.floor((Date.now() - anchorTime) / 1000);
-        const newRemaining = Math.max(0, anchorValue - elapsed);
-
-        if (newRemaining !== timeRemainingRef.current) {
-          timeRemainingRef.current = newRemaining;
-          setTimeRemaining(newRemaining);
-
-          // Call onTick callback
-          if (callbackRef.current.onTick) {
-            callbackRef.current.onTick(newRemaining);
-          }
-
-          // Check if timer is complete
-          if (newRemaining === 0) {
-            // Stop the timer
-            setIsRunning(false);
-            isRunningRef.current = false;
-
-            if (intervalRef.current) {
-              clearInterval(intervalRef.current);
-              intervalRef.current = null;
-            }
-
-            // Call onComplete callback
-            if (callbackRef.current.onComplete) {
-              callbackRef.current.onComplete();
-            }
-          }
-        }
-      }, TICK_MS);
-    } else if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
+  const setRunning = useCallback((running: boolean) => {
+    isRunningRef.current = running;
+    setIsRunning(running);
+    if (running) {
+      runRef.current += 1;
+      setRun(runRef.current);
     }
+  }, []);
 
-    isRunningRef.current = isRunning;
-  }, [isRunning]);
+  // Move the clock, report it, and complete at zero.
+  const moveTo = useCallback(
+    (next: number) => {
+      const previous = timeRemainingRef.current;
+      setTime(next);
+      callbackRef.current.onTick?.(next, previous);
+      if (next === 0) {
+        setRunning(false);
+        callbackRef.current.onComplete?.();
+      }
+    },
+    [setTime, setRunning],
+  );
+
+  useEffect(() => {
+    if (!isRunning) return;
+
+    // Anchor: real clock time when this run started, and the value at that moment
+    const thisRun = runRef.current;
+    const anchorTime = Date.now();
+    const anchorValue = timeRemainingRef.current;
+
+    const id = setInterval(() => {
+      // A pause, reset or newer run since this interval started makes it stale.
+      if (!isRunningRef.current || runRef.current !== thisRun) return;
+      const elapsed = Math.floor((Date.now() - anchorTime) / 1000);
+      const next = Math.max(0, anchorValue - elapsed);
+      if (next !== timeRemainingRef.current) moveTo(next);
+    }, TICK_MS);
+
+    return () => clearInterval(id);
+  }, [isRunning, run, moveTo]);
 
   // Effect to update timeRemaining when initialTime changes
   useEffect(() => {
-    setTimeRemaining(initialTime);
-    timeRemainingRef.current = initialTime;
+    setTime(initialTime);
+    callbackRef.current.onTimeChange?.(initialTime);
+  }, [initialTime, setTime]);
 
-    // Call onTimeChange callback
-    if (callbackRef.current.onTimeChange) {
-      callbackRef.current.onTimeChange(initialTime);
-    }
-  }, [initialTime]);
-
-  // Start the timer
   const start = useCallback(() => {
-    if (!isRunningRef.current && timeRemainingRef.current > 0) {
-      setIsRunning(true);
-    }
-  }, []);
+    if (!isRunningRef.current && timeRemainingRef.current > 0) setRunning(true);
+  }, [setRunning]);
 
-  // Pause the timer
   const pause = useCallback(() => {
-    if (isRunningRef.current) {
-      setIsRunning(false);
-    }
-  }, []);
+    if (isRunningRef.current) setRunning(false);
+  }, [setRunning]);
 
-  // Reset the timer
+  /** Stop and set the time. */
   const reset = useCallback(
-    (newTime?: number) => {
-      const resetTime = newTime !== undefined ? newTime : initialTime;
-
-      // First stop the timer if it's running
-      if (isRunningRef.current) {
-        setIsRunning(false);
-      }
-
-      // Then update the time
-      setTimeRemaining(resetTime);
-      timeRemainingRef.current = resetTime;
-
-      // Call onTimeChange callback
-      if (callbackRef.current.onTimeChange) {
-        callbackRef.current.onTimeChange(resetTime);
-      }
+    (newTime: number = initialTime) => {
+      setRunning(false);
+      setTime(newTime);
+      callbackRef.current.onTimeChange?.(newTime);
     },
-    [initialTime],
+    [initialTime, setRunning, setTime],
+  );
+
+  /** Set the time and run from it. */
+  const restart = useCallback(
+    (newTime: number) => {
+      setTime(newTime);
+      callbackRef.current.onTimeChange?.(newTime);
+      setRunning(newTime > 0);
+    },
+    [setRunning, setTime],
+  );
+
+  /** Shift the time by deltaSeconds, never below zero; reaching zero completes. */
+  const adjust = useCallback(
+    (deltaSeconds: number) => {
+      const next = Math.max(0, timeRemainingRef.current + deltaSeconds);
+      if (next === timeRemainingRef.current) return;
+      callbackRef.current.onTimeChange?.(next);
+      moveTo(next);
+      if (next > 0 && isRunningRef.current) setRunning(true); // re-anchor
+    },
+    [moveTo, setRunning],
   );
 
   return {
@@ -140,5 +129,7 @@ export const useTimer = ({ initialTime, onTick, onComplete, onTimeChange }: Time
     start,
     pause,
     reset,
+    restart,
+    adjust,
   };
 };

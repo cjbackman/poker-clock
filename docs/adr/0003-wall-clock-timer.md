@@ -1,6 +1,6 @@
 # 0003. Timer measures wall-clock time
 
-Status: Accepted (2026-02-01)
+Status: Superseded by [0007](0007-atomic-timer-commands.md)
 
 ## Context
 Browsers throttle `setInterval` in background tabs, so a timer that counts ticks drifts. A blind clock that drifts is wrong in the one way that matters.
