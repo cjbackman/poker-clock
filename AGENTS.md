@@ -17,11 +17,14 @@ Before finishing any change, run `npx vitest run && npm run lint && npm run type
 
 ## Where things live
 
-- `src/lib/`: pure domain logic (`blindStructures.ts`, `timerUtils.ts`, `chips.ts`), the domain types (`types.ts`), and the only IO modules (`storage.ts`, `audio.ts`). ESLint fails on localStorage or audio use anywhere else.
-- `src/hooks/useTournament.tsx`: `TournamentProvider`, the single source of truth for tournament state.
+- `src/lib/`: pure domain logic, the domain types (`types.ts`), and the only IO modules (`storage.ts`, `audio.ts`). ESLint fails on localStorage or audio use anywhere else.
+  - `tournament.ts`: the tournament rules. `reduce(state, action)` holds every state transition, and lookups like `currentLevel`, `prizePool` and `canRemoveLevel` hold every derived value. New rules go here, tested directly, not in the provider or components.
+  - `blindStructures.ts` (preset data), `timerUtils.ts`, `chips.ts`.
+- `src/hooks/useTournament.tsx`: `TournamentProvider`, the single source of truth for tournament state. It runs `lib/tournament.ts` through `useReducer` and adds the timer, sound and toast side effects.
 - `src/hooks/useTimer.tsx`: the timer state.
 - `src/components/ui/`: shadcn/ui primitives only ([ADR 0004](docs/adr/0004-shadcn-ui-copied-components.md)).
-- `src/test/setup.ts`: global test mocks (Audio, ResizeObserver, matchMedia).
+- `src/test/setup.ts`: global test mocks (Audio, ResizeObserver, matchMedia). `src/test/renderWithTournament.tsx` renders components inside the real provider.
+- `GLOSSARY.md`: the domain language. Use its terms in code, tests and docs.
 
 ## Invariants
 

@@ -22,6 +22,14 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
 import { blindStructures } from '@/lib/blindStructures';
+import {
+  canRemoveLevel,
+  formatDuration,
+  isDistributionValid,
+  nextLevelTemplate,
+  parseDuration,
+  percentageTotal,
+} from '@/lib/tournament';
 
 const OrganizerPanel = () => {
   const {
@@ -63,46 +71,20 @@ const OrganizerPanel = () => {
     }));
   };
 
-  const handleBuyInAmountChange = (value: string) => {
-    const newAmount = parseInt(value) || 0;
-    updateSettings({
-      buyInAmount: newAmount > 0 ? newAmount : 1,
-    });
-  };
+  const handleBuyInAmountChange = (value: string) =>
+    updateSettings({ buyInAmount: parseInt(value) || 0 });
 
-  const handleReBuyAmountChange = (value: string) => {
-    const newAmount = parseInt(value) || 0;
-    updateSettings({
-      reBuyAmount: newAmount > 0 ? newAmount : 1,
-    });
-  };
+  const handleReBuyAmountChange = (value: string) =>
+    updateSettings({ reBuyAmount: parseInt(value) || 0 });
 
-  const handleRentChange = (value: string) => {
-    const newAmount = parseInt(value) || 0;
-    updateSettings({
-      rent: newAmount >= 0 ? newAmount : 0,
-    });
-  };
+  const handleRentChange = (value: string) => updateSettings({ rent: parseInt(value) || 0 });
 
   const handlePrizeDistributionTypeChange = (type: 'percentage' | 'fixed') => {
     updatePrizeDistribution({ type });
   };
 
-  const handleAddBlindLevel = () => {
-    const lastLevel =
-      tournament.settings.blindStructure.levels[
-        tournament.settings.blindStructure.levels.length - 1
-      ];
-    const newLevel = {
-      id: lastLevel.id + 1,
-      smallBlind: lastLevel.smallBlind * 2,
-      bigBlind: lastLevel.bigBlind * 2,
-      ante: lastLevel.ante > 0 ? lastLevel.ante * 2 : 0,
-      duration: lastLevel.duration,
-    };
-
-    addBlindLevel(newLevel);
-  };
+  const handleAddBlindLevel = () =>
+    addBlindLevel(nextLevelTemplate(tournament.settings.blindStructure.levels));
 
   const handleUpdateBlindLevel = (
     levelId: number,
@@ -110,17 +92,6 @@ const OrganizerPanel = () => {
     value: number,
   ) => {
     updateBlindLevel(levelId, field, value);
-  };
-
-  const parseDuration = (value: string): number | null => {
-    const trimmed = value.trim();
-    if (trimmed === '') return null;
-    if (trimmed.endsWith('s')) {
-      const seconds = parseInt(trimmed.slice(0, -1));
-      return !isNaN(seconds) && seconds > 0 ? seconds : null;
-    }
-    const minutes = parseInt(trimmed);
-    return !isNaN(minutes) && minutes > 0 ? minutes * 60 : null;
   };
 
   const handleDurationInputChange = (levelId: number, value: string) => {
@@ -380,13 +351,7 @@ const OrganizerPanel = () => {
                           <Input
                             id={`duration-${level.id}`}
                             type="text"
-                            value={
-                              draftDurations[level.id] !== undefined
-                                ? draftDurations[level.id]
-                                : level.duration % 60 === 0
-                                  ? Math.floor(level.duration / 60)
-                                  : `${level.duration}s`
-                            }
+                            value={draftDurations[level.id] ?? formatDuration(level.duration)}
                             onChange={(e) => handleDurationInputChange(level.id, e.target.value)}
                             onBlur={() => handleDurationBlur(level.id)}
                             className={`h-8 text-sm ${isDraftInvalid(level.id) ? 'border-red-500' : ''}`}
@@ -397,7 +362,7 @@ const OrganizerPanel = () => {
                           )}
                         </div>
 
-                        {tournament.settings.blindStructure.levels.length > 1 && (
+                        {canRemoveLevel(tournament, level.id) && (
                           <Button
                             variant="ghost"
                             size="icon"
@@ -511,24 +476,14 @@ const OrganizerPanel = () => {
 
                         <div className="text-sm">
                           <div
-                            className={`${
-                              prizeDistribution.first +
-                                prizeDistribution.second +
-                                prizeDistribution.third !==
-                              100
-                                ? 'text-poker-red'
-                                : 'text-muted-foreground'
-                            }`}
+                            className={
+                              isDistributionValid(prizeDistribution)
+                                ? 'text-muted-foreground'
+                                : 'text-poker-red'
+                            }
                           >
-                            Total:{' '}
-                            {prizeDistribution.first +
-                              prizeDistribution.second +
-                              prizeDistribution.third}
-                            %
-                            {prizeDistribution.first +
-                              prizeDistribution.second +
-                              prizeDistribution.third !==
-                              100 && ' (should equal 100%)'}
+                            Total: {percentageTotal(prizeDistribution)}%
+                            {!isDistributionValid(prizeDistribution) && ' (should equal 100%)'}
                           </div>
                         </div>
                       </div>

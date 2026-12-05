@@ -1,15 +1,22 @@
 import {
   useState,
-  useCallback,
-  useMemo,
+  useReducer,
   createContext,
   useContext,
   ReactNode,
   useEffect,
   useRef,
 } from 'react';
-import { BlindLevel, blindStructures, getNextLevel } from '@/lib/blindStructures';
+import { BlindLevel, blindStructures } from '@/lib/blindStructures';
 import { PrizeDistribution, TournamentSettings, TournamentState } from '@/lib/types';
+import {
+  reduce,
+  initialTournamentState,
+  currentLevel as currentLevelOf,
+  nextLevel as nextLevelOf,
+  prizePool as prizePoolOf,
+  prizes as prizesOf,
+} from '@/lib/tournament';
 import { useTimer } from './useTimer';
 import { playBlindCountdownSound, playBlindRaiseSound } from '@/lib/audio';
 import { useToast } from '@/components/ui/use-toast';
@@ -63,21 +70,6 @@ export interface TournamentContextValue {
   updateBlindLevel: (levelId: number, field: keyof BlindLevel, value: number) => void;
 }
 
-// Default settings
-const defaultSettings: TournamentSettings = {
-  title: `♣♦ Juldagspokern ${new Date().getFullYear()} ♥♠`,
-  buyInAmount: 400,
-  reBuyAmount: 400,
-  rent: 1500,
-  blindStructure: blindStructures.regular,
-  prizeDistribution: {
-    type: 'percentage',
-    first: 60,
-    second: 25,
-    third: 15,
-  },
-};
-
 // Create context with a default value
 const TournamentContext = createContext<TournamentContextValue | undefined>(undefined);
 
@@ -95,29 +87,16 @@ export const TournamentProvider = ({ children }: { children: ReactNode }) => {
   const { toast } = useToast();
 
   // Initialize tournament state, checking local storage first
-  const [tournament, setTournament] = useState<TournamentState>(() => {
-    const savedState = loadTournamentState();
-    if (savedState) {
-      return savedState;
-    }
-    return {
-      settings: defaultSettings,
-      buyIns: 0,
-      reBuys: 0,
-      currentLevelId: 1,
-      isBlindChangeAlert: false,
-      isPanelOpen: false,
-    };
-  });
+  const [tournament, dispatch] = useReducer(
+    reduce,
+    undefined,
+    () => loadTournamentState() ?? initialTournamentState(),
+  );
 
-  // Get the current blind level
-  const currentLevel =
-    tournament.settings.blindStructure.levels.find(
-      (level) => level.id === tournament.currentLevelId,
-    ) || tournament.settings.blindStructure.levels[0];
-
-  // Get the next blind level (if any)
-  const nextLevel = getNextLevel(tournament.settings.blindStructure, tournament.currentLevelId);
+  const currentLevel = currentLevelOf(tournament);
+  const nextLevel = nextLevelOf(tournament);
+  const prizePool = prizePoolOf(tournament);
+  const prizes = prizesOf(tournament);
 
   // Compute initial timer value once at mount (restore from localStorage if available)
   const [initialTimeRemaining] = useState(() => {
@@ -173,7 +152,7 @@ export const TournamentProvider = ({ children }: { children: ReactNode }) => {
     },
     onComplete: () => {
       // When the timer completes, show the blind change alert and play a sound
-      setTournament((prev) => ({ ...prev, isBlindChangeAlert: true }));
+      dispatch({ type: 'levelComplete' });
       playBlindRaiseSound();
 
       // Show a toast notification
@@ -197,251 +176,69 @@ export const TournamentProvider = ({ children }: { children: ReactNode }) => {
     saveTournamentState(tournament);
   }, [tournament]);
 
-  // Calculate prize pool
-  const prizePool = Math.max(
-    0,
-    tournament.buyIns * tournament.settings.buyInAmount +
-      tournament.reBuys * tournament.settings.reBuyAmount -
-      tournament.settings.rent,
-  );
+  const updateSettings = (settings: Partial<TournamentSettings>) =>
+    dispatch({ type: 'updateSettings', settings });
+  const updatePrizeDistribution = (distribution: Partial<PrizeDistribution>) =>
+    dispatch({ type: 'updatePrizeDistribution', distribution });
+  const addBlindLevel = (level: BlindLevel) => dispatch({ type: 'addLevel', level });
+  const removeBlindLevel = (levelId: number) => dispatch({ type: 'removeLevel', levelId });
+  const updateBlindLevel = (levelId: number, field: keyof BlindLevel, value: number) =>
+    dispatch({ type: 'updateLevel', levelId, field, value });
+  const addBuyIn = () => dispatch({ type: 'addBuyIn' });
+  const removeBuyIn = () => dispatch({ type: 'removeBuyIn' });
+  const addReBuy = () => dispatch({ type: 'addReBuy' });
+  const removeReBuy = () => dispatch({ type: 'removeReBuy' });
+  const resetCounts = () => dispatch({ type: 'resetCounts' });
+  const toggleSettingsPanel = () => dispatch({ type: 'togglePanel' });
 
-  // Calculate prizes based on distribution type
-  const prizes = useMemo(() => {
-    const { type, first, second, third } = tournament.settings.prizeDistribution;
+  const updateBlindStructure = (structureKey: string) => {
+    const structure = blindStructures[structureKey];
+    if (!structure) return;
+    dispatch({ type: 'selectStructure', structureKey });
+    timer.reset(structure.levels[0].duration);
+  };
 
-    if (type === 'percentage') {
-      return {
-        first: (prizePool * first) / 100,
-        second: (prizePool * second) / 100,
-        third: (prizePool * third) / 100,
-      };
-    } else {
-      return { first, second, third };
-    }
-  }, [prizePool, tournament.settings.prizeDistribution]);
-
-  // Update tournament settings
-  const updateSettings = useCallback((settings: Partial<TournamentSettings>) => {
-    setTournament((prev) => ({
-      ...prev,
-      settings: { ...prev.settings, ...settings },
-    }));
-  }, []);
-
-  // Update the blind structure
-  const updateBlindStructure = useCallback(
-    (structureKey: string) => {
-      if (blindStructures[structureKey]) {
-        setTournament((prev) => ({
-          ...prev,
-          settings: {
-            ...prev.settings,
-            blindStructure: blindStructures[structureKey],
-          },
-          currentLevelId: 1,
-        }));
-
-        // Reset the timer to the new first level's duration
-        timer.reset(blindStructures[structureKey].levels[0].duration);
-      }
-    },
-    [timer],
-  );
-
-  // Add a new blind level
-  const addBlindLevel = useCallback((level: BlindLevel) => {
-    setTournament((prev) => {
-      const updatedLevels = [...prev.settings.blindStructure.levels, level];
-      // Sort levels by ID to ensure they appear in order
-      updatedLevels.sort((a, b) => a.id - b.id);
-
-      return {
-        ...prev,
-        settings: {
-          ...prev.settings,
-          blindStructure: {
-            ...prev.settings.blindStructure,
-            levels: updatedLevels,
-          },
-        },
-      };
-    });
-  }, []);
-
-  // Remove a blind level
-  const removeBlindLevel = useCallback((levelId: number) => {
-    setTournament((prev) => {
-      // Don't remove if it's the only level or if it's the current level
-      if (prev.settings.blindStructure.levels.length <= 1 || levelId === prev.currentLevelId) {
-        return prev;
-      }
-
-      const updatedLevels = prev.settings.blindStructure.levels.filter(
-        (level) => level.id !== levelId,
-      );
-
-      return {
-        ...prev,
-        settings: {
-          ...prev.settings,
-          blindStructure: {
-            ...prev.settings.blindStructure,
-            levels: updatedLevels,
-          },
-        },
-      };
-    });
-  }, []);
-
-  // Update a specific blind level field
-  const updateBlindLevel = useCallback(
-    (levelId: number, field: keyof BlindLevel, value: number) => {
-      setTournament((prev) => {
-        const updatedLevels = prev.settings.blindStructure.levels.map((level) => {
-          if (level.id === levelId) {
-            return {
-              ...level,
-              [field]: value,
-            };
-          }
-          return level;
-        });
-
-        return {
-          ...prev,
-          settings: {
-            ...prev.settings,
-            blindStructure: {
-              ...prev.settings.blindStructure,
-              levels: updatedLevels,
-            },
-          },
-        };
-      });
-    },
-    [],
-  );
-
-  // Add a buy-in
-  const addBuyIn = useCallback(() => {
-    setTournament((prev) => ({ ...prev, buyIns: prev.buyIns + 1 }));
-  }, []);
-
-  // Remove a buy-in
-  const removeBuyIn = useCallback(() => {
-    setTournament((prev) => ({
-      ...prev,
-      buyIns: Math.max(0, prev.buyIns - 1),
-    }));
-  }, []);
-
-  // Add a re-buy
-  const addReBuy = useCallback(() => {
-    setTournament((prev) => ({ ...prev, reBuys: prev.reBuys + 1 }));
-  }, []);
-
-  // Remove a re-buy
-  const removeReBuy = useCallback(() => {
-    setTournament((prev) => ({
-      ...prev,
-      reBuys: Math.max(0, prev.reBuys - 1),
-    }));
-  }, []);
-
-  // Reset buy-in and re-buy counts to zero
-  const resetCounts = useCallback(() => {
-    setTournament((prev) => ({ ...prev, buyIns: 0, reBuys: 0 }));
-  }, []);
-
-  // Reset levels back to level 1
-  const resetLevels = useCallback(() => {
+  const resetLevels = () => {
     countdownPlayed.current = false;
-    setTournament((prev) => ({
-      ...prev,
-      currentLevelId: 1,
-      isBlindChangeAlert: false,
-    }));
+    dispatch({ type: 'resetLevels' });
     timer.reset(tournament.settings.blindStructure.levels[0].duration);
     toast({ title: 'Levels Reset', description: 'Reset to the first level' });
-  }, [timer, toast, tournament.settings.blindStructure.levels]);
+  };
 
-  // Reset timer to current level's full duration
-  const resetCurrentTimer = useCallback(() => {
+  const resetCurrentTimer = () => {
     countdownPlayed.current = false;
     timer.reset(currentLevel.duration);
     toast({ title: 'Timer Reset', description: 'Timer reset to current level duration' });
-  }, [timer, toast, currentLevel.duration]);
+  };
 
-  // Advance to the next blind level
-  const advanceToNextLevel = useCallback(() => {
-    if (nextLevel) {
-      setTournament((prev) => ({
-        ...prev,
-        currentLevelId: nextLevel.id,
-        isBlindChangeAlert: false,
-      }));
+  const advanceToNextLevel = () => {
+    if (!nextLevel) return;
+    dispatch({ type: 'advanceLevel' });
+    countdownPlayed.current = false;
+    timer.reset(nextLevel.duration);
 
-      // Reset the countdown sound flag for the new level
-      countdownPlayed.current = false;
+    // Start AFTER the reset is processed (ADR 0003)
+    setTimeout(() => {
+      timer.start();
+    }, 0);
 
-      // Reset the timer to the new level's duration
-      timer.reset(nextLevel.duration);
+    toast({
+      title: 'New Blind Level',
+      description: `Level ${nextLevel.id}: ${nextLevel.smallBlind}/${nextLevel.bigBlind}`,
+      variant: 'default',
+    });
+  };
 
-      // Important: We need to ensure the timer starts AFTER the reset is processed
-      // Using setTimeout with 0 delay to ensure this runs after the current execution context
-      setTimeout(() => {
-        timer.start();
-      }, 0);
-
-      // Show a toast notification
-      toast({
-        title: 'New Blind Level',
-        description: `Level ${nextLevel.id}: ${nextLevel.smallBlind}/${nextLevel.bigBlind}`,
-        variant: 'default',
-      });
-    }
-  }, [nextLevel, timer, toast]);
-
-  // Reset the tournament completely
-  const resetTournament = useCallback(() => {
+  const resetTournament = () => {
     countdownPlayed.current = false;
     clearTournamentState();
-
-    setTournament({
-      settings: defaultSettings,
-      buyIns: 0,
-      reBuys: 0,
-      currentLevelId: 1,
-      isBlindChangeAlert: false,
-      isPanelOpen: false,
-    });
-
-    timer.reset(defaultSettings.blindStructure.levels[0].duration);
-
+    dispatch({ type: 'resetTournament' });
+    timer.reset(initialTournamentState().settings.blindStructure.levels[0].duration);
     toast({
       title: 'Tournament Completely Reset',
       description: 'All settings restored to defaults',
     });
-  }, [timer, toast]);
-
-  // Toggle the settings panel
-  const toggleSettingsPanel = useCallback(() => {
-    setTournament((prev) => ({ ...prev, isPanelOpen: !prev.isPanelOpen }));
-  }, []);
-
-  // Update prize distribution
-  const updatePrizeDistribution = useCallback((distribution: Partial<PrizeDistribution>) => {
-    setTournament((prev) => ({
-      ...prev,
-      settings: {
-        ...prev.settings,
-        prizeDistribution: {
-          ...prev.settings.prizeDistribution,
-          ...distribution,
-        },
-      },
-    }));
-  }, []);
+  };
 
   // Reset timer when current level changes (skip on initial mount to preserve saved time)
   const { reset: timerReset } = timer;
