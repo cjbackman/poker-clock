@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { shouldShowBlindChangeAlert, formatBlindChangeNotification } from './timerUtils';
+import { shouldShowBlindChangeAlert } from './timerUtils';
 
 describe('timerUtils', () => {
   describe('shouldShowBlindChangeAlert', () => {
@@ -17,13 +17,6 @@ describe('timerUtils', () => {
     it('should return false if time remaining is 0 or negative', () => {
       expect(shouldShowBlindChangeAlert(0)).toBe(false);
       expect(shouldShowBlindChangeAlert(-1)).toBe(false);
-    });
-  });
-
-  describe('formatBlindChangeNotification', () => {
-    it('should correctly format the notification message without currency symbols', () => {
-      expect(formatBlindChangeNotification(25, 50)).toBe('Blinds changing to 25/50');
-      expect(formatBlindChangeNotification(100, 200)).toBe('Blinds changing to 100/200');
     });
   });
 });

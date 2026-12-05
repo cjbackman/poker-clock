@@ -53,7 +53,6 @@ export interface TournamentContextValue {
   resetTimer: () => void;
   resetTournament: () => void;
   toggleSettingsPanel: () => void;
-  dismissAlert: () => void;
 
   // Prize distribution
   updatePrizeDistribution: (distribution: Partial<PrizeDistribution>) => void;
@@ -430,11 +429,6 @@ export const TournamentProvider = ({ children }: { children: ReactNode }) => {
     setTournament((prev) => ({ ...prev, isPanelOpen: !prev.isPanelOpen }));
   }, []);
 
-  // Dismiss the blind change alert
-  const dismissAlert = useCallback(() => {
-    setTournament((prev) => ({ ...prev, isBlindChangeAlert: false }));
-  }, []);
-
   // Update prize distribution
   const updatePrizeDistribution = useCallback((distribution: Partial<PrizeDistribution>) => {
     setTournament((prev) => ({
@@ -479,7 +473,6 @@ export const TournamentProvider = ({ children }: { children: ReactNode }) => {
     advanceToNextLevel,
     resetTournament,
     toggleSettingsPanel,
-    dismissAlert,
     updatePrizeDistribution,
     addBlindLevel,
     removeBlindLevel,

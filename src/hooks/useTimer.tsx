@@ -2,30 +2,21 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 
 export interface TimerOptions {
   initialTime: number; // Initial time in seconds
-  interval?: number; // Update interval in milliseconds
-  autoStart?: boolean; // Whether to start the timer automatically
   onTick?: (timeRemaining: number) => void; // Callback on each tick
   onComplete?: () => void; // Callback when timer reaches zero
   onTimeChange?: (newTime: number) => void; // Callback when time is changed
 }
 
-export const useTimer = ({
-  initialTime,
-  interval = 1000,
-  autoStart = false,
-  onTick,
-  onComplete,
-  onTimeChange,
-}: TimerOptions) => {
+const TICK_MS = 1000;
+
+export const useTimer = ({ initialTime, onTick, onComplete, onTimeChange }: TimerOptions) => {
   const [timeRemaining, setTimeRemaining] = useState<number>(initialTime);
-  const [isRunning, setIsRunning] = useState<boolean>(autoStart);
-  const [isComplete, setIsComplete] = useState<boolean>(false);
-  const [isPaused, setIsPaused] = useState<boolean>(!autoStart);
+  const [isRunning, setIsRunning] = useState<boolean>(false);
 
   // Use refs to avoid stale closures in useEffect
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const timeRemainingRef = useRef<number>(initialTime);
-  const isRunningRef = useRef<boolean>(autoStart);
+  const isRunningRef = useRef<boolean>(false);
   const callbackRef = useRef({ onTick, onComplete, onTimeChange });
 
   // Update callback refs when they change
@@ -75,7 +66,6 @@ export const useTimer = ({
             // Stop the timer
             setIsRunning(false);
             isRunningRef.current = false;
-            setIsComplete(true);
 
             if (intervalRef.current) {
               clearInterval(intervalRef.current);
@@ -88,20 +78,19 @@ export const useTimer = ({
             }
           }
         }
-      }, interval);
+      }, TICK_MS);
     } else if (intervalRef.current) {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
     }
 
     isRunningRef.current = isRunning;
-  }, [isRunning, interval]);
+  }, [isRunning]);
 
   // Effect to update timeRemaining when initialTime changes
   useEffect(() => {
     setTimeRemaining(initialTime);
     timeRemainingRef.current = initialTime;
-    setIsComplete(false);
 
     // Call onTimeChange callback
     if (callbackRef.current.onTimeChange) {
@@ -113,8 +102,6 @@ export const useTimer = ({
   const start = useCallback(() => {
     if (!isRunningRef.current && timeRemainingRef.current > 0) {
       setIsRunning(true);
-      setIsPaused(false);
-      setIsComplete(false);
     }
   }, []);
 
@@ -122,17 +109,8 @@ export const useTimer = ({
   const pause = useCallback(() => {
     if (isRunningRef.current) {
       setIsRunning(false);
-      setIsPaused(true);
     }
   }, []);
-
-  // Resume the timer
-  const resume = useCallback(() => {
-    if (!isRunningRef.current && !isComplete && isPaused) {
-      setIsRunning(true);
-      setIsPaused(false);
-    }
-  }, [isComplete, isPaused]);
 
   // Reset the timer
   const reset = useCallback(
@@ -147,8 +125,6 @@ export const useTimer = ({
       // Then update the time
       setTimeRemaining(resetTime);
       timeRemainingRef.current = resetTime;
-      setIsPaused(true);
-      setIsComplete(false);
 
       // Call onTimeChange callback
       if (callbackRef.current.onTimeChange) {
@@ -158,42 +134,11 @@ export const useTimer = ({
     [initialTime],
   );
 
-  // Add time to the timer
-  const addTime = useCallback(
-    (seconds: number) => {
-      const newTime = timeRemainingRef.current + seconds;
-      setTimeRemaining(newTime);
-      timeRemainingRef.current = newTime;
-
-      if (newTime > 0 && isComplete) {
-        setIsComplete(false);
-      }
-
-      // Call onTimeChange callback
-      if (callbackRef.current.onTimeChange) {
-        callbackRef.current.onTimeChange(newTime);
-      }
-    },
-    [isComplete],
-  );
-
-  // Format seconds to MM:SS
-  const formatTime = useCallback((seconds: number): string => {
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-    return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
-  }, []);
-
   return {
     timeRemaining,
     isRunning,
-    isPaused,
-    isComplete,
     start,
     pause,
-    resume,
     reset,
-    addTime,
-    formatTime,
   };
 };

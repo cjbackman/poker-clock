@@ -110,14 +110,3 @@ export const loadTimerRemaining = (): number | null => {
     return null;
   }
 };
-
-/**
- * Clear timer remaining from local storage
- */
-export const clearTimerRemaining = (): void => {
-  try {
-    localStorage.removeItem(TIMER_REMAINING_KEY);
-  } catch (error) {
-    console.error('Failed to clear timer remaining from localStorage:', error);
-  }
-};

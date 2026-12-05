@@ -1,12 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
-import {
-  TournamentProvider,
-  useTournament,
-  type TournamentContextValue,
-} from '@/hooks/useTournament';
+import { screen, fireEvent } from '@testing-library/react';
 import OrganizerPanel from './OrganizerPanel';
+import Timer from './Timer';
 import { blindStructures } from '@/lib/blindStructures';
+import { renderWithTournament, tournamentState } from '@/test/renderWithTournament';
 
 vi.mock('@/lib/audio', () => ({
   playBlindCountdownSound: vi.fn(),
@@ -15,330 +12,142 @@ vi.mock('@/lib/audio', () => ({
   unlockAudio: vi.fn(),
 }));
 
-vi.mock('@/components/ui/use-toast', () => ({
-  useToast: () => ({
-    toast: vi.fn(),
-  }),
-}));
+const openPanel = tournamentState({ isPanelOpen: true });
 
-const toggleSettingsPanelMock = vi.fn();
-const updateBlindLevelMock = vi.fn();
-
-const baseMock = (): TournamentContextValue => ({
-  timer: {
-    timeRemaining: 900,
-    isRunning: false,
-    isPaused: true,
-    isComplete: false,
-    start: vi.fn(),
-    pause: vi.fn(),
-    resume: vi.fn(),
-    reset: vi.fn(),
-    addTime: vi.fn(),
-    formatTime: vi.fn(
-      (seconds: number) =>
-        `${Math.floor(seconds / 60)}:${(seconds % 60).toString().padStart(2, '0')}`,
-    ),
-  },
-  tournament: {
-    settings: {
-      title: 'Poker Tournament',
-      buyInAmount: 20,
-      reBuyAmount: 20,
-      rent: 0,
-      blindStructure: {
-        name: 'Regular',
-        levels: [
-          { id: 1, smallBlind: 5, bigBlind: 10, ante: 0, duration: 900 },
-          { id: 2, smallBlind: 10, bigBlind: 20, ante: 0, duration: 900 },
-        ],
-      },
-      prizeDistribution: {
-        type: 'percentage',
-        first: 60,
-        second: 30,
-        third: 10,
-      },
-    },
-    buyIns: 0,
-    reBuys: 0,
-    currentLevelId: 1,
-    isBlindChangeAlert: false,
-    isPanelOpen: true,
-  },
-  currentLevel: { id: 1, smallBlind: 5, bigBlind: 10, ante: 0, duration: 900 },
-  nextLevel: { id: 2, smallBlind: 10, bigBlind: 20, ante: 0, duration: 900 },
-  prizePool: 0,
-  prizes: { first: 0, second: 0, third: 0 },
-  updateSettings: vi.fn(),
-  updateBlindStructure: vi.fn(),
-  addBuyIn: vi.fn(),
-  removeBuyIn: vi.fn(),
-  addReBuy: vi.fn(),
-  removeReBuy: vi.fn(),
-  advanceToNextLevel: vi.fn(),
-  resetTournament: vi.fn(),
-  toggleSettingsPanel: toggleSettingsPanelMock,
-  dismissAlert: vi.fn(),
-  updatePrizeDistribution: vi.fn(),
-  addBlindLevel: vi.fn(),
-  removeBlindLevel: vi.fn(),
-  updateBlindLevel: updateBlindLevelMock,
-  resetCounts: vi.fn(),
-  resetLevels: vi.fn(),
-  resetTimer: vi.fn(),
-});
-
-vi.mock('@/hooks/useTournament', () => {
-  const mockUseTournament = vi.fn();
-  return {
-    TournamentProvider: ({ children }: { children: React.ReactNode }) => children,
-    useTournament: mockUseTournament,
-  };
-});
-
-const expandStructureSection = () => {
-  const structureButton = screen.getByText('Blind Structure');
-  fireEvent.click(structureButton);
-};
+const expandSection = (name: string) => fireEvent.click(screen.getByText(name));
+const durationInput = (levelId: number) =>
+  document.getElementById(`duration-${levelId}`) as HTMLInputElement;
+const typeDuration = (levelId: number, value: string) =>
+  fireEvent.change(durationInput(levelId), { target: { value } });
+const panelIsOpen = () => screen.queryByText('Organizer Settings') !== null;
 
 describe('OrganizerPanel duration editing', () => {
   beforeEach(() => {
+    localStorage.clear();
     vi.clearAllMocks();
-    vi.mocked(useTournament).mockImplementation(baseMock);
   });
 
   it('allows clearing the duration field', () => {
-    render(
-      <TournamentProvider>
-        <OrganizerPanel />
-      </TournamentProvider>,
-    );
+    renderWithTournament(<OrganizerPanel />, openPanel);
+    expandSection('Blind Structure');
 
-    expandStructureSection();
-
-    const durationInput = document.getElementById('duration-1') as HTMLInputElement;
-
-    // Initially shows 15 (900s / 60)
-    expect(durationInput).toHaveValue('15');
-
-    // Clear the field
-    fireEvent.change(durationInput, { target: { value: '' } });
-
-    // Field should now be empty
-    expect(durationInput).toHaveValue('');
+    expect(durationInput(1)).toHaveValue('15');
+    typeDuration(1, '');
+    expect(durationInput(1)).toHaveValue('');
   });
 
-  it('shows warning when duration is empty', () => {
-    render(
-      <TournamentProvider>
-        <OrganizerPanel />
-      </TournamentProvider>,
-    );
+  it('marks an empty duration as required with a red border', () => {
+    renderWithTournament(<OrganizerPanel />, openPanel);
+    expandSection('Blind Structure');
 
-    expandStructureSection();
+    typeDuration(1, '');
 
-    const durationInput = document.getElementById('duration-1') as HTMLInputElement;
-
-    // Clear the field
-    fireEvent.change(durationInput, { target: { value: '' } });
-
-    // Warning should appear
     expect(screen.getByText('Required')).toBeInTheDocument();
+    expect(durationInput(1)).toHaveClass('border-red-500');
   });
 
-  it('applies red border when duration is invalid', () => {
-    render(
-      <TournamentProvider>
-        <OrganizerPanel />
-      </TournamentProvider>,
-    );
+  it('blocks closing via the close button while a duration is invalid', () => {
+    renderWithTournament(<OrganizerPanel />, openPanel);
+    expandSection('Blind Structure');
 
-    expandStructureSection();
+    typeDuration(1, '');
+    fireEvent.click(screen.getByRole('button', { name: /close/i }));
 
-    const durationInput = document.getElementById('duration-1') as HTMLInputElement;
-
-    fireEvent.change(durationInput, { target: { value: '' } });
-
-    expect(durationInput.className).toContain('border-red-500');
+    expect(panelIsOpen()).toBe(true);
   });
 
-  it('blocks panel close when duration is invalid', () => {
-    render(
-      <TournamentProvider>
-        <OrganizerPanel />
-      </TournamentProvider>,
-    );
+  it('blocks closing via the overlay while a duration is invalid', () => {
+    renderWithTournament(<OrganizerPanel />, openPanel);
+    expandSection('Blind Structure');
 
-    expandStructureSection();
+    typeDuration(1, '');
+    fireEvent.click(document.querySelector('.fixed.inset-0') as HTMLElement);
 
-    const durationInput = document.getElementById('duration-1') as HTMLInputElement;
-
-    // Clear the field to make it invalid
-    fireEvent.change(durationInput, { target: { value: '' } });
-
-    // Try to close via X button
-    const closeButton = screen.getByRole('button', { name: /close/i });
-    fireEvent.click(closeButton);
-
-    // toggleSettingsPanel should NOT have been called
-    expect(toggleSettingsPanelMock).not.toHaveBeenCalled();
+    expect(panelIsOpen()).toBe(true);
   });
 
-  it('blocks panel close via overlay click when duration is invalid', () => {
-    const { container } = render(
-      <TournamentProvider>
+  it('commits a minutes value on blur', () => {
+    renderWithTournament(
+      <>
+        <Timer />
         <OrganizerPanel />
-      </TournamentProvider>,
+      </>,
+      openPanel,
     );
+    expandSection('Blind Structure');
 
-    expandStructureSection();
+    typeDuration(1, '2');
+    fireEvent.blur(durationInput(1));
 
-    const durationInput = document.getElementById('duration-1') as HTMLInputElement;
-    fireEvent.change(durationInput, { target: { value: '' } });
-
-    // Click the overlay (the outer backdrop div)
-    const overlay = container.parentElement!.querySelector('.fixed.inset-0') as HTMLElement;
-    fireEvent.click(overlay);
-
-    expect(toggleSettingsPanelMock).not.toHaveBeenCalled();
+    expect(screen.getByRole('timer')).toHaveTextContent('02:00');
   });
 
-  it('commits valid duration on blur', () => {
-    render(
-      <TournamentProvider>
-        <OrganizerPanel />
-      </TournamentProvider>,
-    );
+  it('commits a seconds value on blur and shows whole minutes as minutes', () => {
+    renderWithTournament(<OrganizerPanel />, openPanel);
+    expandSection('Blind Structure');
 
-    expandStructureSection();
+    typeDuration(2, '600s');
+    fireEvent.blur(durationInput(2));
 
-    const durationInput = document.getElementById('duration-1') as HTMLInputElement;
-
-    // Type a new value
-    fireEvent.change(durationInput, { target: { value: '10' } });
-
-    // Blur to commit
-    fireEvent.blur(durationInput);
-
-    // Should call updateBlindLevel with 10 minutes = 600 seconds
-    expect(updateBlindLevelMock).toHaveBeenCalledWith(1, 'duration', 600);
+    expect(durationInput(2)).toHaveValue('10');
   });
 
-  it('commits valid seconds duration on blur', () => {
-    render(
-      <TournamentProvider>
+  it('does not commit an invalid duration on blur', () => {
+    renderWithTournament(
+      <>
+        <Timer />
         <OrganizerPanel />
-      </TournamentProvider>,
+      </>,
+      openPanel,
     );
+    expandSection('Blind Structure');
 
-    expandStructureSection();
+    typeDuration(1, '');
+    fireEvent.blur(durationInput(1));
 
-    const durationInput = document.getElementById('duration-1') as HTMLInputElement;
-
-    // Type seconds value
-    fireEvent.change(durationInput, { target: { value: '45s' } });
-
-    // Blur to commit
-    fireEvent.blur(durationInput);
-
-    // Should call updateBlindLevel with 45 seconds
-    expect(updateBlindLevelMock).toHaveBeenCalledWith(1, 'duration', 45);
-  });
-
-  it('does not commit invalid duration on blur', () => {
-    render(
-      <TournamentProvider>
-        <OrganizerPanel />
-      </TournamentProvider>,
-    );
-
-    expandStructureSection();
-
-    const durationInput = document.getElementById('duration-1') as HTMLInputElement;
-
-    // Clear the field
-    fireEvent.change(durationInput, { target: { value: '' } });
-
-    // Blur
-    fireEvent.blur(durationInput);
-
-    // Should NOT call updateBlindLevel
-    expect(updateBlindLevelMock).not.toHaveBeenCalled();
-
-    // Warning should still be visible
     expect(screen.getByText('Required')).toBeInTheDocument();
+    expect(screen.getByRole('timer')).toHaveTextContent('15:00');
   });
 
-  it('allows panel close after fixing invalid duration', () => {
-    render(
-      <TournamentProvider>
-        <OrganizerPanel />
-      </TournamentProvider>,
-    );
+  it('allows closing after the invalid duration is fixed', () => {
+    renderWithTournament(<OrganizerPanel />, openPanel);
+    expandSection('Blind Structure');
 
-    expandStructureSection();
+    typeDuration(1, '');
+    fireEvent.click(screen.getByRole('button', { name: /close/i }));
+    expect(panelIsOpen()).toBe(true);
 
-    const durationInput = document.getElementById('duration-1') as HTMLInputElement;
+    typeDuration(1, '5');
+    fireEvent.blur(durationInput(1));
+    fireEvent.click(screen.getByRole('button', { name: /close/i }));
 
-    // Clear the field
-    fireEvent.change(durationInput, { target: { value: '' } });
-
-    // Try to close - should be blocked
-    const closeButton = screen.getByRole('button', { name: /close/i });
-    fireEvent.click(closeButton);
-    expect(toggleSettingsPanelMock).not.toHaveBeenCalled();
-
-    // Fix the value
-    fireEvent.change(durationInput, { target: { value: '5' } });
-
-    // Blur to commit
-    fireEvent.blur(durationInput);
-
-    // Now close should work
-    fireEvent.click(closeButton);
-    expect(toggleSettingsPanelMock).toHaveBeenCalledTimes(1);
+    expect(panelIsOpen()).toBe(false);
   });
 });
 
-describe('OrganizerPanel controlled inputs', () => {
+describe('OrganizerPanel selections', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    localStorage.clear();
   });
 
   it('selects the radio of the active blind structure preset', () => {
-    vi.mocked(useTournament).mockImplementation(() => {
-      const mock = baseMock();
-      mock.tournament.settings.blindStructure = blindStructures.regular;
-      return mock;
-    });
-
-    render(<OrganizerPanel />);
-    expandStructureSection();
+    renderWithTournament(
+      <OrganizerPanel />,
+      tournamentState({
+        isPanelOpen: true,
+        settings: { ...openPanel.settings, blindStructure: blindStructures.regular },
+      }),
+    );
+    expandSection('Blind Structure');
 
     expect(screen.getByRole('radio', { name: /Juldagspokern/ })).toBeChecked();
   });
 
-  it('follows the prize distribution type when settings change externally', () => {
-    vi.mocked(useTournament).mockImplementation(baseMock);
-    const { rerender } = render(<OrganizerPanel />);
-    fireEvent.click(screen.getByText('Prize Distribution'));
-    expect(screen.getByRole('tab', { name: /Percentage/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+  it('switches the prize distribution type', () => {
+    renderWithTournament(<OrganizerPanel />, openPanel);
+    expandSection('Prize Distribution');
 
-    vi.mocked(useTournament).mockImplementation(() => {
-      const mock = baseMock();
-      mock.tournament.settings.prizeDistribution = {
-        type: 'fixed',
-        first: 100,
-        second: 50,
-        third: 25,
-      };
-      return mock;
-    });
-    rerender(<OrganizerPanel />);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /Fixed/ }));
 
     expect(screen.getByRole('tab', { name: /Fixed/ })).toHaveAttribute('aria-selected', 'true');
   });
