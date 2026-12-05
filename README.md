@@ -81,10 +81,6 @@ npm run dev
 
 The app is hosted on [GitHub Pages](https://cjbackman.github.io/poker-clock) as a fully client-side application.
 
-To deploy:
+Deployment is automatic. Every push to `main` runs the [CI workflow](.github/workflows/ci.yml), which runs tests, lint, format check, and `vite build` (with production base path `/poker-clock/`). If all of them pass, the workflow publishes `dist/` to GitHub Pages with `actions/deploy-pages`. Pull requests run the same checks but do not deploy.
 
-```sh
-npm run deploy
-```
-
-This runs `vite build` (with production base path `/poker-clock/`) and pushes the `dist/` folder to the `gh-pages` branch via the `gh-pages` package.
+To redeploy without a new commit, trigger the workflow manually from the Actions tab (**CI → Run workflow**).
