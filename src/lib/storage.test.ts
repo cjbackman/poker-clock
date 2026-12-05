@@ -5,6 +5,7 @@ import {
   clearTournamentState,
   saveTimerRemaining,
   loadTimerRemaining,
+  createTimerPersistence,
 } from './storage';
 import { TournamentState } from '@/hooks/useTournament';
 
@@ -76,6 +77,46 @@ describe('storage', () => {
     });
 
     it('returns null when nothing is saved', () => {
+      expect(loadTournamentState()).toBeNull();
+    });
+
+    it('defaults rent to 0 for state saved before rent existed', () => {
+      const state = makeTournamentState();
+      const { rent: _rent, ...settingsWithoutRent } = state.settings;
+      localStorage.setItem(
+        'poker-tournament-settings',
+        JSON.stringify({ ...state, settings: settingsWithoutRent }),
+      );
+
+      expect(loadTournamentState()?.settings.rent).toBe(0);
+    });
+
+    it.each([
+      ['a blind structure without levels', { name: 'Test' }],
+      ['an empty level list', { name: 'Test', levels: [] }],
+      [
+        'a level missing its duration',
+        { name: 'Test', levels: [{ id: 1, smallBlind: 10, bigBlind: 20, ante: 0 }] },
+      ],
+    ])('rejects %s and clears storage', (_label, blindStructure) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const state = makeTournamentState();
+      localStorage.setItem(
+        'poker-tournament-settings',
+        JSON.stringify({ ...state, settings: { ...state.settings, blindStructure } }),
+      );
+
+      expect(loadTournamentState()).toBeNull();
+      expect(localStorage.getItem('poker-tournament-settings')).toBeNull();
+    });
+
+    it('rejects a current level that is not in the blind structure', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      localStorage.setItem(
+        'poker-tournament-settings',
+        JSON.stringify(makeTournamentState({ currentLevelId: 7 })),
+      );
+
       expect(loadTournamentState()).toBeNull();
     });
 
@@ -172,6 +213,49 @@ describe('storage', () => {
       localStorage.setItem('poker-timer-remaining', '-5');
 
       expect(loadTimerRemaining()).toBeNull();
+    });
+  });
+
+  describe('createTimerPersistence', () => {
+    const saved = () => loadTimerRemaining();
+
+    it('saves the first value right away', () => {
+      createTimerPersistence().save(600);
+      expect(saved()).toBe(600);
+    });
+
+    it('saves at most once per 5 timer-seconds', () => {
+      const persistence = createTimerPersistence();
+      persistence.save(600);
+      persistence.save(599);
+      persistence.save(596);
+      expect(saved()).toBe(600);
+
+      persistence.save(595);
+      expect(saved()).toBe(595);
+    });
+
+    it('always saves zero', () => {
+      const persistence = createTimerPersistence();
+      persistence.save(3);
+      persistence.save(0);
+      expect(saved()).toBe(0);
+    });
+
+    it('flush writes the latest unsaved value', () => {
+      const persistence = createTimerPersistence();
+      persistence.save(600);
+      persistence.save(598);
+      persistence.flush();
+      expect(saved()).toBe(598);
+    });
+
+    it('flush does nothing when everything is saved', () => {
+      const persistence = createTimerPersistence();
+      persistence.save(600);
+      localStorage.clear();
+      persistence.flush();
+      expect(saved()).toBeNull();
     });
   });
 });

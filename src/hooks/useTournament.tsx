@@ -1,12 +1,4 @@
-import {
-  useState,
-  useReducer,
-  createContext,
-  useContext,
-  ReactNode,
-  useEffect,
-  useRef,
-} from 'react';
+import { useState, useReducer, createContext, useContext, ReactNode, useEffect } from 'react';
 import { BlindLevel, blindStructures } from '@/lib/blindStructures';
 import { PrizeDistribution, TournamentSettings, TournamentState } from '@/lib/types';
 import {
@@ -25,7 +17,7 @@ import {
   saveTournamentState,
   loadTournamentState,
   clearTournamentState,
-  saveTimerRemaining,
+  createTimerPersistence,
   loadTimerRemaining,
 } from '@/lib/storage';
 
@@ -104,45 +96,39 @@ export const TournamentProvider = ({ children }: { children: ReactNode }) => {
     return loadTimerRemaining() ?? currentLevel.duration;
   });
 
-  // Throttle localStorage timer writes: track the last saved value and the
-  // latest pending value so we can flush on page unload.
-  const lastSavedRemaining = useRef<number>(0);
-  const pendingTimerRemaining = useRef<number | null>(null);
+  const [timerPersistence] = useState(createTimerPersistence);
 
-  // Flush latest pending value on page unload so recovery is accurate.
+  // Save the latest remaining time whenever the page may go away. iOS Safari
+  // doesn't reliably fire beforeunload, so also listen for pagehide and hidden.
   useEffect(() => {
-    const flush = () => {
-      if (pendingTimerRemaining.current !== null) {
-        saveTimerRemaining(pendingTimerRemaining.current);
-      }
+    const flush = () => timerPersistence.flush();
+    const flushWhenHidden = () => {
+      if (document.visibilityState === 'hidden') flush();
     };
     window.addEventListener('beforeunload', flush);
-    return () => window.removeEventListener('beforeunload', flush);
-  }, []);
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', flushWhenHidden);
+    return () => {
+      window.removeEventListener('beforeunload', flush);
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', flushWhenHidden);
+    };
+  }, [timerPersistence]);
 
   // Timer setup with callbacks
   const timer = useTimer({
     initialTime: initialTimeRemaining,
     onTick: (remaining, previous) => {
-      // Write to localStorage at most every 5 seconds to reduce sync I/O.
-      // Track by timer-seconds elapsed (1 tick = 1 second in production).
-      pendingTimerRemaining.current = remaining;
-      if (lastSavedRemaining.current === 0 || lastSavedRemaining.current - remaining >= 5) {
-        saveTimerRemaining(remaining);
-        lastSavedRemaining.current = remaining;
-        pendingTimerRemaining.current = null;
-      }
-
+      timerPersistence.save(remaining);
       for (const cue of cuesFor(previous, remaining)) {
         if (cue === 'countdown') playBlindCountdownSound();
         if (cue === 'raise') playBlindRaiseSound();
       }
     },
     onTimeChange: (newTime) => {
-      // Level changes are infrequent — write immediately for accurate recovery
-      saveTimerRemaining(newTime);
-      lastSavedRemaining.current = 0;
-      pendingTimerRemaining.current = null;
+      // The time was set, not ticked: write it immediately.
+      timerPersistence.save(newTime);
+      timerPersistence.flush();
     },
     onComplete: () => {
       dispatch({ type: 'levelComplete' });
