@@ -39,15 +39,3 @@ export const blindStructures: { [key: string]: BlindStructure } = {
     ],
   },
 };
-
-// Helper function to get the next blind level
-export const getNextLevel = (
-  structure: BlindStructure,
-  currentLevelId: number,
-): BlindLevel | null => {
-  const currentIndex = structure.levels.findIndex((level) => level.id === currentLevelId);
-  if (currentIndex === -1 || currentIndex === structure.levels.length - 1) {
-    return null;
-  }
-  return structure.levels[currentIndex + 1];
-};

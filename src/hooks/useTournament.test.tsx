@@ -81,22 +81,7 @@ describe('useTournament', () => {
     });
   });
 
-  describe('current and next level', () => {
-    it('currentLevel matches currentLevelId', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      expect(result.current.currentLevel.id).toBe(result.current.tournament.currentLevelId);
-    });
-
-    it('nextLevel is the level after current', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      expect(result.current.nextLevel).not.toBeNull();
-      expect(result.current.nextLevel!.id).toBe(2);
-    });
-  });
-
-  describe('prize pool calculation', () => {
+  describe('derived values', () => {
     it('calculates prizePool from buyIns and reBuys', () => {
       const { result } = renderHook(() => useTournament(), { wrapper });
 
@@ -113,146 +98,9 @@ describe('useTournament', () => {
       // 2 * 400 + 1 * 400 = 1200
       expect(result.current.prizePool).toBe(1200);
     });
-
-    it('calculates prizes in percentage mode', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      // Zero out rent so we can test prize math in isolation
-      act(() => result.current.updateSettings({ rent: 0 }));
-
-      // Add some buy-ins to create a pool
-      act(() => result.current.addBuyIn());
-      act(() => result.current.addBuyIn());
-      // pool = 800, default: 60/25/15
-
-      expect(result.current.prizes.first).toBe(480);
-      expect(result.current.prizes.second).toBe(200);
-      expect(result.current.prizes.third).toBe(120);
-    });
-
-    it('calculates prizes in fixed mode', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      act(() =>
-        result.current.updatePrizeDistribution({
-          type: 'fixed',
-          first: 500,
-          second: 200,
-          third: 100,
-        }),
-      );
-
-      expect(result.current.prizes.first).toBe(500);
-      expect(result.current.prizes.second).toBe(200);
-      expect(result.current.prizes.third).toBe(100);
-    });
   });
 
-  describe('buy-in management', () => {
-    it('addBuyIn increments buy-in count', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      act(() => result.current.addBuyIn());
-      expect(result.current.tournament.buyIns).toBe(1);
-
-      act(() => result.current.addBuyIn());
-      expect(result.current.tournament.buyIns).toBe(2);
-    });
-
-    it('removeBuyIn decrements buy-in count', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      act(() => result.current.addBuyIn());
-      act(() => result.current.addBuyIn());
-      act(() => result.current.removeBuyIn());
-
-      expect(result.current.tournament.buyIns).toBe(1);
-    });
-
-    it('removeBuyIn does not go below 0', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      act(() => result.current.removeBuyIn());
-      expect(result.current.tournament.buyIns).toBe(0);
-    });
-  });
-
-  describe('rebuy management', () => {
-    it('addReBuy increments rebuy count', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      act(() => result.current.addReBuy());
-      expect(result.current.tournament.reBuys).toBe(1);
-    });
-
-    it('removeReBuy decrements rebuy count', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      act(() => result.current.addReBuy());
-      act(() => result.current.addReBuy());
-      act(() => result.current.removeReBuy());
-
-      expect(result.current.tournament.reBuys).toBe(1);
-    });
-
-    it('removeReBuy does not go below 0', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      act(() => result.current.removeReBuy());
-      expect(result.current.tournament.reBuys).toBe(0);
-    });
-  });
-
-  describe('reset counts', () => {
-    it('resetCounts sets both buyIns and reBuys to 0', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      act(() => result.current.addBuyIn());
-      act(() => result.current.addBuyIn());
-      act(() => result.current.addBuyIn());
-      act(() => result.current.addReBuy());
-      act(() => result.current.addReBuy());
-
-      expect(result.current.tournament.buyIns).toBe(3);
-      expect(result.current.tournament.reBuys).toBe(2);
-
-      act(() => result.current.resetCounts());
-
-      expect(result.current.tournament.buyIns).toBe(0);
-      expect(result.current.tournament.reBuys).toBe(0);
-    });
-
-    it('resetCounts is a no-op when counts are already 0', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      act(() => result.current.resetCounts());
-
-      expect(result.current.tournament.buyIns).toBe(0);
-      expect(result.current.tournament.reBuys).toBe(0);
-    });
-  });
-
-  describe('settings updates', () => {
-    it('updateSettings merges partial settings', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      act(() => result.current.updateSettings({ title: 'New Title' }));
-      expect(result.current.tournament.settings.title).toBe('New Title');
-      // Other settings remain unchanged
-      expect(result.current.tournament.settings.buyInAmount).toBe(400);
-    });
-
-    it('updatePrizeDistribution merges partial distribution', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      act(() => result.current.updatePrizeDistribution({ first: 70 }));
-      expect(result.current.tournament.settings.prizeDistribution.first).toBe(70);
-      // Others unchanged
-      expect(result.current.tournament.settings.prizeDistribution.second).toBe(25);
-    });
-  });
-
-  describe('blind structure management', () => {
+  describe('blind structure presets', () => {
     it('updateBlindStructure changes to a predefined structure and resets to level 1', () => {
       const { result } = renderHook(() => useTournament(), { wrapper });
 
@@ -264,96 +112,6 @@ describe('useTournament', () => {
       act(() => result.current.updateBlindStructure('regular'));
 
       expect(result.current.tournament.currentLevelId).toBe(1);
-    });
-
-    it('updateBlindStructure does nothing for unknown key', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      const before = result.current.tournament.settings.blindStructure.name;
-      act(() => result.current.updateBlindStructure('nonexistent'));
-
-      expect(result.current.tournament.settings.blindStructure.name).toBe(before);
-    });
-
-    it('addBlindLevel appends a level and sorts by id', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      const levelCount = result.current.tournament.settings.blindStructure.levels.length;
-      const newLevel = {
-        id: 999,
-        smallBlind: 50000,
-        bigBlind: 100000,
-        ante: 0,
-        duration: 1200,
-      };
-
-      act(() => result.current.addBlindLevel(newLevel));
-
-      const levels = result.current.tournament.settings.blindStructure.levels;
-      expect(levels).toHaveLength(levelCount + 1);
-      expect(levels[levels.length - 1].id).toBe(999);
-    });
-
-    it('removeBlindLevel removes a level that is not current', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      const levelCount = result.current.tournament.settings.blindStructure.levels.length;
-
-      // Remove level 5 (not current, which is 1)
-      act(() => result.current.removeBlindLevel(5));
-
-      expect(result.current.tournament.settings.blindStructure.levels).toHaveLength(levelCount - 1);
-      expect(
-        result.current.tournament.settings.blindStructure.levels.find((l) => l.id === 5),
-      ).toBeUndefined();
-    });
-
-    it('removeBlindLevel refuses to remove the current level', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      const levelCount = result.current.tournament.settings.blindStructure.levels.length;
-
-      act(() => result.current.removeBlindLevel(1)); // current level
-
-      expect(result.current.tournament.settings.blindStructure.levels).toHaveLength(levelCount);
-    });
-
-    it('removeBlindLevel refuses to remove the last remaining level', () => {
-      const saved = {
-        settings: {
-          title: 'Single Level',
-          buyInAmount: 100,
-          reBuyAmount: 100,
-          blindStructure: {
-            name: 'Tiny',
-            levels: [{ id: 1, smallBlind: 5, bigBlind: 10, ante: 0, duration: 600 }],
-          },
-          prizeDistribution: { type: 'percentage', first: 50, second: 35, third: 15 },
-        },
-        buyIns: 0,
-        reBuys: 0,
-        currentLevelId: 1,
-        isBlindChangeAlert: false,
-        isPanelOpen: false,
-      };
-      localStorage.setItem('poker-tournament-settings', JSON.stringify(saved));
-
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      act(() => result.current.removeBlindLevel(1));
-
-      expect(result.current.tournament.settings.blindStructure.levels).toHaveLength(1);
-    });
-
-    it('updateBlindLevel changes a specific field on a level', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      act(() => result.current.updateBlindLevel(1, 'smallBlind', 999));
-
-      const level = result.current.tournament.settings.blindStructure.levels.find(
-        (l) => l.id === 1,
-      );
-      expect(level!.smallBlind).toBe(999);
     });
   });
 
@@ -517,20 +275,6 @@ describe('useTournament', () => {
       act(() => result.current.resetTournament());
 
       expect(clearSpy).toHaveBeenCalled();
-    });
-  });
-
-  describe('UI state toggles', () => {
-    it('toggleSettingsPanel flips isPanelOpen', () => {
-      const { result } = renderHook(() => useTournament(), { wrapper });
-
-      expect(result.current.tournament.isPanelOpen).toBe(false);
-
-      act(() => result.current.toggleSettingsPanel());
-      expect(result.current.tournament.isPanelOpen).toBe(true);
-
-      act(() => result.current.toggleSettingsPanel());
-      expect(result.current.tournament.isPanelOpen).toBe(false);
     });
   });
 

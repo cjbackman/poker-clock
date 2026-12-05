@@ -125,6 +125,33 @@ describe('OrganizerPanel duration editing', () => {
   });
 });
 
+describe('OrganizerPanel levels', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('offers no remove button on the current level', () => {
+    renderWithTournament(<OrganizerPanel />, openPanel);
+    expandSection('Blind Structure');
+
+    const removeButtons = screen.getAllByRole('button', { name: /remove level/i });
+    expect(removeButtons).toHaveLength(1);
+
+    fireEvent.click(removeButtons[0]);
+    expect(durationInput(1)).toBeInTheDocument();
+    expect(durationInput(2)).toBeNull();
+  });
+
+  it('adds a level with doubled blinds after the last one', () => {
+    renderWithTournament(<OrganizerPanel />, openPanel);
+    expandSection('Blind Structure');
+
+    fireEvent.click(screen.getByRole('button', { name: /add level/i }));
+
+    expect(durationInput(3)).toHaveValue('15');
+  });
+});
+
 describe('OrganizerPanel selections', () => {
   beforeEach(() => {
     localStorage.clear();
