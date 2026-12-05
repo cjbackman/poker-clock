@@ -2,19 +2,21 @@ import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 
 // Mock Web Audio API
-global.AudioContext = vi.fn().mockImplementation(() => ({
-  state: 'running',
-  sampleRate: 44100,
-  resume: vi.fn().mockResolvedValue(undefined),
-  decodeAudioData: vi.fn().mockResolvedValue({ duration: 1 }),
-  destination: {},
-  createBuffer: vi.fn().mockReturnValue({ duration: 0 }),
-  createBufferSource: vi.fn().mockReturnValue({
-    connect: vi.fn(),
-    start: vi.fn(),
-    buffer: null,
-  }),
-})) as unknown as typeof AudioContext;
+global.AudioContext = vi.fn().mockImplementation(function () {
+  return {
+    state: 'running',
+    sampleRate: 44100,
+    resume: vi.fn().mockResolvedValue(undefined),
+    decodeAudioData: vi.fn().mockResolvedValue({ duration: 1 }),
+    destination: {},
+    createBuffer: vi.fn().mockReturnValue({ duration: 0 }),
+    createBufferSource: vi.fn().mockReturnValue({
+      connect: vi.fn(),
+      start: vi.fn(),
+      buffer: null,
+    }),
+  };
+}) as unknown as typeof AudioContext;
 
 // Mock fetch for audio file loading
 global.fetch = vi.fn().mockResolvedValue({

@@ -22,3 +22,5 @@ vi.stubGlobal(
 
 ## Lesson
 When mocking a global that the code creates with `new` (`AudioContext`, `ResizeObserver`, `IntersectionObserver`, ...), use a `function` implementation.
+
+The shared mock in `src/test/setup.ts` had the same bug, unnoticed because nothing constructed it under the shared setup. `src/test/setup.test.ts` now constructs the global `AudioContext` mock, so a regression there fails immediately.

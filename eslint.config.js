@@ -30,6 +30,56 @@ export default tseslint.config(
       '@typescript-eslint/no-require-imports': 'off',
     },
   },
+  // IO boundaries (AGENTS.md invariants): storage only in lib/storage.ts,
+  // audio only in lib/audio.ts. Each concern uses a different rule so the
+  // exemptions below can switch them off independently.
+  // Covered by src/test/architecture.test.ts.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...['localStorage', 'sessionStorage'].map((name) => ({
+          name,
+          message: 'Use the functions in src/lib/storage.ts instead.',
+        })),
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...['localStorage', 'sessionStorage'].map((property) => ({
+          object: 'window',
+          property,
+          message: 'Use the functions in src/lib/storage.ts instead.',
+        })),
+      ],
+      'no-restricted-syntax': [
+        'error',
+        ...[
+          'NewExpression[callee.name=/^(Audio|AudioContext|webkitAudioContext)$/]',
+          'NewExpression[callee.property.name=/^(Audio|AudioContext|webkitAudioContext)$/]',
+        ].map((selector) => ({
+          selector,
+          message: 'Play sounds through the functions in src/lib/audio.ts.',
+        })),
+      ],
+    },
+  },
+  {
+    files: ['src/lib/storage.ts'],
+    rules: { 'no-restricted-globals': 'off', 'no-restricted-properties': 'off' },
+  },
+  {
+    files: ['src/lib/audio.ts'],
+    rules: { 'no-restricted-syntax': 'off' },
+  },
+  {
+    files: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
+    rules: {
+      'no-restricted-globals': 'off',
+      'no-restricted-properties': 'off',
+      'no-restricted-syntax': 'off',
+    },
+  },
   {
     files: ['src/components/ui/**/*.{ts,tsx}'],
     rules: {
