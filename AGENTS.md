@@ -41,12 +41,12 @@ Poker Clock is a **poker tournament timer and management application**. It provi
 |-------|-----------|
 | Language | TypeScript 5.5 |
 | Framework | React 18 |
-| Build | Vite 5 + SWC |
+| Build | Vite 8 (Rolldown + Oxc) + @vitejs/plugin-react |
 | Styling | Tailwind CSS 3 + shadcn/ui (Radix primitives) |
 | Routing | React Router 6 (HashRouter for GH Pages) |
 | State | React Context (`TournamentProvider`) + localStorage persistence |
 | Forms | React Hook Form + Zod |
-| Testing | Vitest 3 + React Testing Library + jsdom |
+| Testing | Vitest 5 + React Testing Library + jsdom |
 | Linting | ESLint 9 + typescript-eslint |
 | Deploy | gh-pages (static to GitHub Pages) |
 
@@ -55,7 +55,7 @@ Poker Clock is a **poker tournament timer and management application**. It provi
 - **Offline-first:** Entire app runs client-side with localStorage persistence
 - **Responsiveness:** Mobile-first layout via Tailwind breakpoints
 - **Accessibility:** Radix UI primitives (ARIA-compliant), keyboard controls (spacebar play/pause)
-- **Performance:** SWC compilation, Vite HMR, no server-side rendering needed
+- **Performance:** Oxc compilation (via Vite 8), Vite HMR, no server-side rendering needed
 
 ### Key architectural decisions
 
@@ -445,3 +445,8 @@ Do not block on clarification unless:
 Root cause: Batch-merging Dependabot PRs upgraded Vitest 3 -> 5. Since Vitest 4, a `vi.fn()` invoked with `new` must have a `function`/`class` implementation; `vi.fn().mockImplementation(() => ({...}))` throws `TypeError: ... is not a constructor`. `src/lib/audio.ts` calls `new AudioContext()`, so all `audio.test.ts` cases failed.
 Fix: Changed the `AudioContext` stubs to `vi.fn().mockImplementation(function () { return {...}; })`.
 Lesson: When mocking a global that code instantiates with `new`, always use a `function` implementation. With no CI, review Dependabot PRs by batching them on one branch, regenerating the lockfile once, and running tests + lint + build before merging — merging them one by one produces lockfile conflicts.
+
+### 2026-12-05 - Vite 8 config warnings
+Root cause: Vite 8 warns that `__dirname` in config files is unsupported by the upcoming native config loader, and that `@vitejs/plugin-react-swc` is unnecessary when no SWC plugins are used (Vite 8 transforms with Oxc).
+Fix: Replaced `__dirname` with `import.meta.dirname` in `vite.config.ts` and `vitest.config.ts`; swapped `@vitejs/plugin-react-swc` for `@vitejs/plugin-react`.
+Lesson: After a major build-tool upgrade, read the warnings in test/build output — they flag the next breaking change. Use `import.meta.dirname` (not `__dirname`) in config files.
