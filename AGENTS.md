@@ -271,7 +271,7 @@ If prompts grow beyond 30-40 lines:
 #### Tooling
 
 - Pre-commit hook (Husky): tests, lint, format check — runs automatically on `git commit`
-- CI (`.github/workflows/ci.yml`) runs on every PR and must be green before merging
+- CI (`.github/workflows/ci.yml`) runs on every PR and must be green before merging. Branch protection on `main` enforces this: the **Test, lint, build** check is required, and force pushes and branch deletion are blocked. Admins can bypass it for emergencies. If you rename that CI job, update the required check in the repo settings too, or every PR will wait forever for a check that never reports.
 
 ### 4. Bug fixing protocol
 
@@ -456,3 +456,7 @@ Lesson: After a major build-tool upgrade, read the warnings in test/build output
 Context: Deploys were manual (`npm run deploy` pushing to the `gh-pages` branch), and there was no CI. Dependabot PRs merged on GitHub skipped the local pre-commit hook entirely.
 Change: Added `.github/workflows/ci.yml`. It runs tests, lint, format check and build on PRs and pushes, and deploys to Pages with `actions/deploy-pages` only from `main` after the checks pass. Switched the repo's Pages source from the `gh-pages` branch to "GitHub Actions". Removed the `gh-pages` package and the `deploy`/`predeploy` scripts so there is one deploy path. Pinned Node in `.nvmrc`.
 Lesson: A pre-commit hook only guards commits made locally. Anything merged through the GitHub UI needs CI to be checked.
+
+### 2026-12-05 - Branch protection on main; gh-pages branch retired
+Change: Deleted the unused `gh-pages` branch (Pages now deploys from Actions). Protected `main`: the `Test, lint, build` status check is required, force pushes and deletion are blocked, and admins can bypass. "Require branches to be up to date" is off, so Dependabot PRs don't need a rebase before every merge.
+Lesson: Required checks are matched by job **name**. Renaming the `check` job's `name:` in `ci.yml` silently blocks all merges until the protection rule is updated.
