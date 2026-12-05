@@ -42,6 +42,11 @@ const OrganizerPanel = () => {
   const { settings, isPanelOpen } = tournament;
   const { buyInAmount, reBuyAmount, rent, prizeDistribution } = settings;
 
+  const activeStructureKey =
+    Object.keys(blindStructures).find(
+      (key) => blindStructures[key].name === settings.blindStructure.name,
+    ) ?? '';
+
   const [draftDurations, setDraftDurations] = useState<Record<number, string>>({});
 
   const [expandedSections, setExpandedSections] = useState({
@@ -266,7 +271,7 @@ const OrganizerPanel = () => {
                   <Label>Select Blind Structure</Label>
                   <div className="space-y-2">
                     <RadioGroup
-                      defaultValue={settings.blindStructure.name.toLowerCase()}
+                      value={activeStructureKey}
                       onValueChange={(value) => {
                         updateBlindStructure(value);
                       }}
@@ -431,7 +436,7 @@ const OrganizerPanel = () => {
                 <div className="space-y-2">
                   <Label>Distribution Type</Label>
                   <Tabs
-                    defaultValue={prizeDistribution.type}
+                    value={prizeDistribution.type}
                     onValueChange={(value) =>
                       handlePrizeDistributionTypeChange(value as 'percentage' | 'fixed')
                     }

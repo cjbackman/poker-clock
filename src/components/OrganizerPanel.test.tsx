@@ -6,6 +6,7 @@ import {
   type TournamentContextValue,
 } from '@/hooks/useTournament';
 import OrganizerPanel from './OrganizerPanel';
+import { blindStructures } from '@/lib/blindStructures';
 
 vi.mock('@/lib/audio', () => ({
   playBlindCountdownSound: vi.fn(),
@@ -297,5 +298,48 @@ describe('OrganizerPanel duration editing', () => {
     // Now close should work
     fireEvent.click(closeButton);
     expect(toggleSettingsPanelMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('OrganizerPanel controlled inputs', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('selects the radio of the active blind structure preset', () => {
+    vi.mocked(useTournament).mockImplementation(() => {
+      const mock = baseMock();
+      mock.tournament.settings.blindStructure = blindStructures.regular;
+      return mock;
+    });
+
+    render(<OrganizerPanel />);
+    expandStructureSection();
+
+    expect(screen.getByRole('radio', { name: /Juldagspokern/ })).toBeChecked();
+  });
+
+  it('follows the prize distribution type when settings change externally', () => {
+    vi.mocked(useTournament).mockImplementation(baseMock);
+    const { rerender } = render(<OrganizerPanel />);
+    fireEvent.click(screen.getByText('Prize Distribution'));
+    expect(screen.getByRole('tab', { name: /Percentage/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    vi.mocked(useTournament).mockImplementation(() => {
+      const mock = baseMock();
+      mock.tournament.settings.prizeDistribution = {
+        type: 'fixed',
+        first: 100,
+        second: 50,
+        third: 25,
+      };
+      return mock;
+    });
+    rerender(<OrganizerPanel />);
+
+    expect(screen.getByRole('tab', { name: /Fixed/ })).toHaveAttribute('aria-selected', 'true');
   });
 });
