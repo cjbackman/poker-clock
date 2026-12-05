@@ -289,6 +289,29 @@ describe('useTournament', () => {
       expect(savedState.buyIns).toBe(1);
     });
 
+    it.each([
+      ['pagehide', () => window.dispatchEvent(new Event('pagehide'))],
+      ['beforeunload', () => window.dispatchEvent(new Event('beforeunload'))],
+      [
+        'the page becoming hidden',
+        () => {
+          vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+          document.dispatchEvent(new Event('visibilitychange'));
+        },
+      ],
+    ])('saves the latest remaining time on %s', (_label, leavePage) => {
+      const { result } = renderHook(() => useTournament(), { wrapper });
+
+      act(() => result.current.timer.start());
+      act(() => vi.advanceTimersByTime(2000));
+      const remaining = result.current.timer.timeRemaining;
+      expect(storageModule.loadTimerRemaining()).not.toBe(remaining);
+
+      leavePage();
+
+      expect(storageModule.loadTimerRemaining()).toBe(remaining);
+    });
+
     it('initializes timer with saved timeRemaining from localStorage', () => {
       const saved = {
         settings: {

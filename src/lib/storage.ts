@@ -5,30 +5,45 @@
 import { z } from 'zod';
 import { TournamentState } from '@/lib/types';
 
-// Validates the top-level shape of persisted tournament state.
-// Uses passthrough() on deep nested objects (blindStructure) to avoid
-// mirroring the full type hierarchy. On failure the caller clears storage
-// and falls back to defaults, preventing stale shapes from crashing the app.
-const TournamentStateSchema = z.object({
-  settings: z.object({
-    title: z.string(),
-    buyInAmount: z.number(),
-    reBuyAmount: z.number(),
-    rent: z.number().optional(),
-    blindStructure: z.object({}).passthrough(),
-    prizeDistribution: z.object({
-      type: z.enum(['percentage', 'fixed']),
-      first: z.number(),
-      second: z.number(),
-      third: z.number(),
-    }),
-  }),
-  buyIns: z.number(),
-  reBuys: z.number(),
-  currentLevelId: z.number(),
-  isBlindChangeAlert: z.boolean(),
-  isPanelOpen: z.boolean(),
+// Validates persisted tournament state against the TournamentState shape.
+// On failure the caller clears storage and falls back to defaults, so a stale
+// or corrupt shape can never crash the app.
+const BlindLevelSchema = z.object({
+  id: z.number(),
+  smallBlind: z.number(),
+  bigBlind: z.number(),
+  ante: z.number(),
+  duration: z.number().positive(),
 });
+
+const TournamentStateSchema = z
+  .object({
+    settings: z.object({
+      title: z.string(),
+      buyInAmount: z.number(),
+      reBuyAmount: z.number(),
+      rent: z.number().default(0), // absent in state saved before rent existed
+      blindStructure: z.object({
+        name: z.string(),
+        levels: z.array(BlindLevelSchema).min(1),
+      }),
+      prizeDistribution: z.object({
+        type: z.enum(['percentage', 'fixed']),
+        first: z.number(),
+        second: z.number(),
+        third: z.number(),
+      }),
+    }),
+    buyIns: z.number(),
+    reBuys: z.number(),
+    currentLevelId: z.number(),
+    isBlindChangeAlert: z.boolean(),
+    isPanelOpen: z.boolean(),
+  })
+  .refine(
+    (state) => state.settings.blindStructure.levels.some((l) => l.id === state.currentLevelId),
+    { message: 'currentLevelId is not in the blind structure' },
+  );
 
 const STORAGE_KEY = 'poker-tournament-settings';
 const TIMER_REMAINING_KEY = 'poker-timer-remaining';
@@ -65,7 +80,8 @@ export const loadTournamentState = (): TournamentState | null => {
       clearTournamentState();
       return null;
     }
-    return result.data as TournamentState;
+    const state: TournamentState = result.data;
+    return state;
   } catch (error) {
     console.error('Failed to load state from localStorage:', error);
     return null;
@@ -109,4 +125,36 @@ export const loadTimerRemaining = (): number | null => {
     console.error('Failed to load timer remaining from localStorage:', error);
     return null;
   }
+};
+
+const SAVE_EVERY_SECONDS = 5;
+
+/**
+ * Persists the timer's remaining seconds without a synchronous localStorage
+ * write on every tick: save() writes at most once per 5 timer-seconds (and
+ * always at zero), and flush() writes whatever is still unsaved. Call flush()
+ * whenever the time is set, and when the page may go away.
+ */
+export const createTimerPersistence = () => {
+  let lastSaved: number | null = null;
+  let pending: number | null = null;
+
+  const write = (seconds: number) => {
+    saveTimerRemaining(seconds);
+    lastSaved = seconds;
+    pending = null;
+  };
+
+  return {
+    save(seconds: number) {
+      if (lastSaved === null || seconds === 0 || lastSaved - seconds >= SAVE_EVERY_SECONDS) {
+        write(seconds);
+      } else {
+        pending = seconds;
+      }
+    },
+    flush() {
+      if (pending !== null) write(pending);
+    },
+  };
 };
