@@ -24,7 +24,6 @@ const makeTournamentState = (overrides?: Partial<TournamentState>): TournamentSt
   buyIns: 5,
   reBuys: 2,
   currentLevelId: 1,
-  isBlindChangeAlert: false,
   isPanelOpen: false,
   ...overrides,
 });
@@ -108,6 +107,15 @@ describe('storage', () => {
 
       expect(loadTournamentState()).toBeNull();
       expect(localStorage.getItem('poker-tournament-settings')).toBeNull();
+    });
+
+    it('drops the stored alert flag from state saved by older versions', () => {
+      localStorage.setItem(
+        'poker-tournament-settings',
+        JSON.stringify({ ...makeTournamentState(), isBlindChangeAlert: true }),
+      );
+
+      expect(loadTournamentState()).not.toHaveProperty('isBlindChangeAlert');
     });
 
     it('rejects a current level that is not in the blind structure', () => {

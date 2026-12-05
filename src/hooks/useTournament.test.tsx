@@ -68,7 +68,6 @@ describe('useTournament', () => {
         buyIns: 8,
         reBuys: 3,
         currentLevelId: 1,
-        isBlindChangeAlert: false,
         isPanelOpen: false,
       };
       localStorage.setItem('poker-tournament-settings', JSON.stringify(saved));
@@ -134,7 +133,6 @@ describe('useTournament', () => {
         buyIns: 0,
         reBuys: 0,
         currentLevelId: 1,
-        isBlindChangeAlert: false,
         isPanelOpen: false,
       };
       localStorage.setItem('poker-tournament-settings', JSON.stringify(saved));
@@ -168,7 +166,6 @@ describe('useTournament', () => {
         buyIns: 0,
         reBuys: 0,
         currentLevelId: 1,
-        isBlindChangeAlert: false,
         isPanelOpen: false,
       };
       localStorage.setItem('poker-tournament-settings', JSON.stringify(saved));
@@ -181,7 +178,6 @@ describe('useTournament', () => {
       // Should have played sound and set alert, but NOT advanced (no next level)
       expect(audioModule.playBlindRaiseSound).toHaveBeenCalled();
       expect(result.current.tournament.currentLevelId).toBe(1);
-      expect(result.current.tournament.isBlindChangeAlert).toBe(true);
     });
   });
 
@@ -194,7 +190,6 @@ describe('useTournament', () => {
       act(() => result.current.advanceToNextLevel());
 
       expect(result.current.tournament.currentLevelId).toBe(2);
-      expect(result.current.tournament.isBlindChangeAlert).toBe(false);
     });
   });
 
@@ -207,7 +202,6 @@ describe('useTournament', () => {
       act(() => result.current.resetLevels());
 
       expect(result.current.tournament.currentLevelId).toBe(1);
-      expect(result.current.tournament.isBlindChangeAlert).toBe(false);
     });
   });
 
@@ -327,7 +321,6 @@ describe('useTournament', () => {
         buyIns: 0,
         reBuys: 0,
         currentLevelId: 1,
-        isBlindChangeAlert: false,
         isPanelOpen: false,
       };
       localStorage.setItem('poker-tournament-settings', JSON.stringify(saved));
@@ -354,7 +347,6 @@ describe('useTournament', () => {
         buyIns: 0,
         reBuys: 0,
         currentLevelId: 1,
-        isBlindChangeAlert: false,
         isPanelOpen: false,
       };
       localStorage.setItem('poker-tournament-settings', JSON.stringify(saved));

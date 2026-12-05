@@ -131,8 +131,6 @@ export const TournamentProvider = ({ children }: { children: ReactNode }) => {
       timerPersistence.flush();
     },
     onComplete: () => {
-      dispatch({ type: 'levelComplete' });
-
       // Show a toast notification
       toast({
         title: 'Blind Level Complete',

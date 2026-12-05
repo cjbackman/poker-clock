@@ -5,10 +5,11 @@ import { playTournamentStartSound, unlockAudio } from '@/lib/audio';
 import { Button } from '@/components/ui/button';
 import { useKeyboardControls } from '@/hooks/useKeyboardControls';
 import { shouldShowBlindChangeAlert } from '@/lib/timerUtils';
+import { isTournamentOver } from '@/lib/tournament';
 
 const Timer = () => {
   const { timer, tournament, currentLevel, nextLevel } = useTournament();
-  const { isBlindChangeAlert } = tournament;
+  const tournamentOver = isTournamentOver(tournament, timer.timeRemaining);
 
   const handlePlayPause = useCallback(() => {
     unlockAudio();
@@ -86,14 +87,14 @@ const Timer = () => {
         {/* Current Blinds */}
         <div
           className={`flex flex-col items-center justify-center md:flex-1 md:order-1 transition-all duration-300
-            ${isBlindChangeAlert ? 'animate-pulse-alert' : ''}`}
+            ${tournamentOver ? 'animate-pulse-alert' : ''}`}
         >
           <div className="text-xs uppercase tracking-wide text-muted-foreground mb-1">
             Current Blinds
           </div>
           <div
             className={`text-[clamp(1.1rem,4cqi,2.5rem)] font-semibold transition-colors duration-300
-              ${isBlindChangeAlert ? 'text-poker-red' : 'text-poker-gold'}`}
+              ${tournamentOver ? 'text-poker-red' : 'text-poker-gold'}`}
           >
             {currentLevel.smallBlind} / {currentLevel.bigBlind}
           </div>

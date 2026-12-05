@@ -24,6 +24,10 @@ The blind level whose clock is running or paused now.
 **Final level**:
 The last blind level in the blind structure; the clock does not advance past it.
 
+**Tournament over**:
+The final level's clock has run out; the current blinds pulse red until the clock is reset.
+_Avoid_: Final alert, blind change alert
+
 **Blind change alert**:
 The warning that the current level is about to end: the clock turns red with 10 seconds or less left.
 _Avoid_: Warning, notification

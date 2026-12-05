@@ -37,7 +37,6 @@ const TournamentStateSchema = z
     buyIns: z.number(),
     reBuys: z.number(),
     currentLevelId: z.number(),
-    isBlindChangeAlert: z.boolean(),
     isPanelOpen: z.boolean(),
   })
   .refine(
