@@ -18,6 +18,10 @@ export default {
       },
     },
     extend: {
+      screens: {
+        // A phone held sideways. Comes after md, so short: overrides md:.
+        short: { raw: '(orientation: landscape) and (max-height: 500px)' },
+      },
       colors: {
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
