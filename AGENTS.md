@@ -53,7 +53,7 @@ Before finishing any change, run `npx vitest run && npm run lint && npm run type
 - `strictNullChecks` is off, so the compiler won't catch null mistakes ([ADR 0005](docs/adr/0005-relaxed-typescript.md)).
 - `useTimer` commands (`start`, `pause`, `reset`, `restart`, `adjust`) take effect immediately and can be chained. Change the clock through a command, never with a `setTimeout` or an effect that watches level data ([ADR 0007](docs/adr/0007-atomic-timer-commands.md)).
 - Prefix runtime asset paths with `import.meta.env.BASE_URL`; production is served from `/poker-clock/`.
-- The `cqi` font sizes in `Timer.tsx` depend on the inline `containerType: 'inline-size'` style in `Index.tsx`.
+- The `cqi`/`cqh` font sizes in `Timer.tsx` depend on the inline `containerType: 'size'` style in `Index.tsx`. The timer digits shrink by the card's height minus the badge and button below them; if you add anything to that column, update the `rem` offsets.
 - Mocks of globals that code creates with `new` (like `AudioContext`) need a `function` implementation, not an arrow function ([details](docs/solutions/vitest-constructor-mocks.md)).
 - The CI job name `Test, lint, build` is a required check on `main`. If you rename it, update the branch protection rule too.
 

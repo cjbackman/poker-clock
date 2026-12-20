@@ -44,7 +44,7 @@ const Timer = () => {
       <div className="flex flex-col items-center justify-center flex-shrink-0 md:order-2">
         <div
           role="timer"
-          className={`text-[clamp(2.5rem,18cqi,14rem)] font-mono tracking-tight transition-all duration-300 ease-in-out scale-100
+          className={`text-[clamp(2.5rem,min(18cqi,100cqh-11.5rem),14rem)] md:text-[clamp(2.5rem,min(18cqi,100cqh-7.5rem),14rem)] leading-none font-mono tracking-tight transition-all duration-300 ease-in-out scale-100
             ${isNearEnd ? 'text-poker-red' : 'text-poker-gold'}`}
         >
           <span className="inline-block">{formattedMinutes}</span>
