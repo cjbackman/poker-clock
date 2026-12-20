@@ -4,6 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
 const viewports = [
   { name: 'phone', width: 375, height: 667 },
   { name: 'large phone', width: 390, height: 844 },
+  { name: 'phone sideways', width: 667, height: 375 },
+  { name: 'large phone sideways', width: 844, height: 390 },
   { name: 'tablet portrait', width: 768, height: 1024 },
   { name: 'tablet landscape', width: 1024, height: 768 },
   { name: 'small laptop', width: 1280, height: 720 },

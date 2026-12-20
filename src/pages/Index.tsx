@@ -17,10 +17,10 @@ const PokerClock = () => {
           </div>
 
           {/* Timer - Top Half */}
-          <div className="mb-4 md:mb-8 h-[35vh] md:h-[45vh]">
+          <div className="mb-4 md:mb-8 h-[35vh] md:h-[45vh] short:h-[70vh]">
             <div
               data-testid="timer-card"
-              className="glass rounded-3xl p-4 md:p-10 w-full h-full flex items-center justify-center shadow-lg"
+              className="glass rounded-3xl p-4 md:p-10 short:p-4 w-full h-full flex items-center justify-center shadow-lg"
               style={{ containerType: 'size' }}
             >
               <Timer />

@@ -39,12 +39,12 @@ const Timer = () => {
   const isNearEnd = shouldShowBlindChangeAlert(timer.timeRemaining);
 
   return (
-    <div className="flex flex-col md:flex-row items-center justify-center md:justify-between w-full h-full gap-2 md:gap-6">
+    <div className="flex flex-col md:flex-row short:flex-row items-center justify-center md:justify-between short:justify-between w-full h-full gap-2 md:gap-6">
       {/* Timer - first on mobile (flex-col), center on desktop (order-2) */}
-      <div className="flex flex-col items-center justify-center flex-shrink-0 md:order-2">
+      <div className="flex flex-col items-center justify-center flex-shrink-0 md:order-2 short:order-2">
         <div
           role="timer"
-          className={`text-[clamp(2.5rem,min(18cqi,100cqh-11.5rem),14rem)] md:text-[clamp(2.5rem,min(18cqi,100cqh-7.5rem),14rem)] leading-none font-mono tracking-tight transition-all duration-300 ease-in-out scale-100
+          className={`text-[clamp(2.5rem,min(18cqi,100cqh-11.5rem),14rem)] md:text-[clamp(2.5rem,min(18cqi,100cqh-7.5rem),14rem)] short:text-[clamp(2.5rem,min(18cqi,100cqh-6.5rem),14rem)] leading-none font-mono tracking-tight transition-all duration-300 ease-in-out scale-100
             ${isNearEnd ? 'text-poker-red' : 'text-poker-gold'}`}
         >
           <span className="inline-block">{formattedMinutes}</span>
@@ -52,12 +52,12 @@ const Timer = () => {
           <span className="inline-block">{formattedSeconds}</span>
         </div>
 
-        <div className="px-3 py-1 bg-secondary rounded-full text-xs md:text-sm font-medium mt-1 md:mt-2">
+        <div className="px-3 py-1 bg-secondary rounded-full text-xs md:text-sm font-medium mt-1 md:mt-2 short:mt-1">
           Level {currentLevel.id}
         </div>
 
         {/* Timer Controls - Play/pause button only */}
-        <div className="flex gap-5 items-center mt-1 md:mt-4">
+        <div className="flex gap-5 items-center mt-1 md:mt-4 short:mt-1">
           {timer.isRunning ? (
             <Button
               variant="outline"
@@ -83,10 +83,10 @@ const Timer = () => {
       </div>
 
       {/* Blinds - side-by-side row on mobile, split to left/right columns on desktop */}
-      <div className="flex items-start justify-between w-full md:contents">
+      <div className="flex items-start justify-between w-full md:contents short:contents">
         {/* Current Blinds */}
         <div
-          className={`flex flex-col items-center justify-center md:flex-1 md:order-1 transition-all duration-300
+          className={`flex flex-col items-center justify-center md:flex-1 md:order-1 short:flex-1 short:order-1 transition-all duration-300
             ${tournamentOver ? 'animate-pulse-alert' : ''}`}
         >
           <div className="text-xs uppercase tracking-wide text-muted-foreground mb-1">
@@ -104,7 +104,7 @@ const Timer = () => {
         </div>
 
         {/* Next Level */}
-        <div className="flex flex-col items-center justify-center md:flex-1 md:order-3">
+        <div className="flex flex-col items-center justify-center md:flex-1 md:order-3 short:flex-1 short:order-3">
           {nextLevel ? (
             <>
               <div className="text-xs uppercase tracking-wide text-muted-foreground mb-1">
