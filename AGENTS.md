@@ -10,10 +10,11 @@ Live at https://cjbackman.github.io/poker-clock/. Every push to `main` deploys a
 | --------------------- | ------------------------------------------------------- |
 | Dev server            | `npm run dev` (port 8080)                               |
 | Test (single run)     | `npx vitest run`                                        |
+| Layout tests          | `npm run test:e2e` (Playwright, builds the app first)   |
 | Lint / types / format | `npm run lint` / `npm run typecheck` / `npm run format` |
 | Build                 | `npm run build`                                         |
 
-Before finishing any change, run `npx vitest run && npm run lint && npm run typecheck && npm run format:check`. The pre-commit hook runs the same commands, and CI runs them plus the build.
+Before finishing any change, run `npx vitest run && npm run lint && npm run typecheck && npm run format:check`. After changing layout or styles, also run `npm run test:e2e`. The pre-commit hook runs the first four commands; CI runs them plus the build and the layout tests ([ADR 0008](docs/adr/0008-browser-layout-tests.md)).
 
 ## Where things live
 

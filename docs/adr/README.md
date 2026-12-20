@@ -11,6 +11,7 @@ One file per decision that had real alternatives. An ADR records why the code ha
 | [0005](0005-relaxed-typescript.md) | TypeScript strict mode off |
 | [0006](0006-ci-gated-deploys.md) | CI-gated deploys to GitHub Pages |
 | [0007](0007-atomic-timer-commands.md) | Timer measures wall-clock time, and its commands are atomic |
+| [0008](0008-browser-layout-tests.md) | Browser layout tests with Playwright |
 
 ## Template
 
