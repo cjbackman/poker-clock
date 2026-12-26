@@ -10,6 +10,7 @@ import {
   prizes as prizesOf,
 } from '@/lib/tournament';
 import { useTimer } from './useTimer';
+import { useWakeLock } from './useWakeLock';
 import { cuesFor } from '@/lib/timerUtils';
 import { playBlindCountdownSound, playBlindRaiseSound } from '@/lib/audio';
 import { useToast } from '@/components/ui/use-toast';
@@ -146,6 +147,8 @@ export const TournamentProvider = ({ children }: { children: ReactNode }) => {
       }
     },
   });
+
+  useWakeLock(timer.isRunning);
 
   // Save tournament state to local storage whenever it changes
   useEffect(() => {
