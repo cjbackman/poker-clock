@@ -8,6 +8,8 @@ The timer supports keyboard shortcuts:
 
 - **Spacebar**: Play/pause the timer
 
+The screen stays on while the timer runs and the page is visible, in browsers that support it.
+
 Tournament organizers can manage:
 
 - Buy-in amounts, rebuys, and rent
@@ -35,6 +37,7 @@ This application is built with Vite, React, TypeScript, and Tailwind CSS. Here's
 - `src/hooks/useTournament.tsx` - Main tournament state and functions
 - `src/hooks/useTimer.tsx` - Timer logic and controls
 - `src/hooks/useKeyboardControls.tsx` - Keyboard shortcut handling
+- `src/hooks/useWakeLock.tsx` - Keeps the screen on while the timer runs
 
 ### Utilities
 
