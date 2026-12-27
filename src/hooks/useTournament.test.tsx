@@ -4,6 +4,7 @@ import { TournamentProvider, useTournament } from './useTournament';
 import { ReactNode } from 'react';
 import * as storageModule from '@/lib/storage';
 import * as audioModule from '@/lib/audio';
+import { installFakeWakeLock } from '@/test/fakeWakeLock';
 
 vi.mock('@/lib/audio', () => ({
   playBlindCountdownSound: vi.fn(),
@@ -354,6 +355,35 @@ describe('useTournament', () => {
       const { result } = renderHook(() => useTournament(), { wrapper });
 
       expect(result.current.timer.timeRemaining).toBe(600);
+    });
+  });
+
+  describe('screen wake lock', () => {
+    let screen: ReturnType<typeof installFakeWakeLock>;
+
+    beforeEach(() => {
+      screen = installFakeWakeLock();
+    });
+
+    afterEach(() => {
+      screen.uninstall();
+    });
+
+    it('keeps the screen on while the timer runs, including into the next level', async () => {
+      const { result } = renderHook(() => useTournament(), { wrapper });
+      expect(screen.heldLocks()).toBe(0);
+
+      await act(async () => result.current.timer.start());
+      expect(screen.heldLocks()).toBe(1);
+
+      const levelSeconds = result.current.currentLevel.duration;
+      await act(async () => vi.advanceTimersByTime(levelSeconds * 1000));
+      expect(result.current.currentLevel.id).toBe(2);
+      expect(screen.heldLocks()).toBe(1);
+      expect(screen.requestCount()).toBe(1);
+
+      await act(async () => result.current.timer.pause());
+      expect(screen.heldLocks()).toBe(0);
     });
   });
 });
